@@ -91,7 +91,7 @@ Implementar os componentes fundamentais de interface seguindo a estética editor
 Construir o card de missão/chefão para a `FlatList` da tela principal, incluindo ilustrações geométricas minimalistas em traços finos (`#1C1D1F`) feitas exclusivamente com componentes nativos (`View` estilizadas) para representar cada dificuldade (Goblin, Golem e Dragão).
 
 ### Checklist de Arquivos
-- [ ] `src/components/BossItem.jsx`
+- [x] `src/components/BossItem.jsx`
 
 ### Critérios de Aceite
 - Exibe emblema geométrico em line art distinto para cada tipo de chefão (`Goblin`, `Golem`, `Dragão`) usando apenas `View` e bordas finas em `#1C1D1F`.
