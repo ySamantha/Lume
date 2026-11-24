@@ -48,7 +48,7 @@ Adequar a base do repositório **Lume** às convenções do projeto de referênc
 Centralizar todos os tokens de cores da estética editorial clean (Light Papel & Terracota) para garantir consistência visual entre telas, cards, barras de progresso e modais.
 
 ### Checklist de Arquivos
-- [ ] `src/theme/colors.js`
+- [x] `src/theme/colors.js`
 
 ### Critérios de Aceite
 - Exporta objeto `colors` com exatamente os tokens definidos:
