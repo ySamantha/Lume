@@ -72,9 +72,9 @@ Centralizar todos os tokens de cores da estética editorial clean (Light Papel &
 Implementar os componentes fundamentais de interface seguindo a estética editorial minimalista: botões com variantes semânticas, campo de texto padronizado e barra de progresso animada para HP dos chefões e XP do estudante.
 
 ### Checklist de Arquivos
-- [ ] `src/components/Button.jsx`
-- [ ] `src/components/Input.jsx`
-- [ ] `src/components/HealthBar.jsx`
+- [x] `src/components/Button.jsx`
+- [x] `src/components/Input.jsx`
+- [x] `src/components/HealthBar.jsx`
 
 ### Critérios de Aceite
 - `Button.jsx` suporta variantes `primary` (`#C86D3B`), `secondary` (fundo `#FFFFFF` com borda `#E4E2DC`), `danger` (`#C44545`) e estado `disabled`, além de texto/título configurável.
