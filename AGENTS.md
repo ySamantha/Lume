@@ -1,41 +1,75 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# Lume — Diretrizes Arquiteturais e Regras do Projeto (AGENTS.md)
 
-## Expo has changed — do not trust your training data
+Este é o aplicativo mobile **Lume**, um gerenciador de foco e combate à procrastinação acadêmica baseado em gamificação (*Boss Fight* / RPG por turnos), desenvolvido em **React Native com Expo** seguindo rigorosamente o padrão arquitetural do projeto de referência `my-list`.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+## Expo mudou — não confie apenas em dados de treinamento antigos
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+O Expo lança mudanças a cada versão do SDK. Antes de tocar em qualquer API do Expo, EAS ou React Native:
 
-## Commands
+1. Verifique a versão principal (`major`) do pacote `expo` no `package.json` (atualmente SDK 58).
+2. Consulte a documentação correspondente em `https://docs.expo.dev/versions/v58.0.0/` ou `https://docs.expo.dev/llms.txt`.
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+## Padrão Arquitetural e Linguagem (`my-list`)
 
-```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+- **100% React Native com Expo:** Proibido usar HTML, CSS web, Tailwind ou TypeScript (`.ts` / `.tsx`).
+- **Linguagem:** JavaScript moderno (ES6+), usando **`.js`** na raiz (`index.js`, `App.js`) e em arquivos de configuração/tema (`src/theme/colors.js`), e **`.jsx`** para todos os componentes e telas dentro de `src/components/` e `src/screens/`.
+- **Estilização:** Exclusivamente `StyleSheet.create` nativo do React Native (proibido usar bibliotecas externas de CSS-in-JS).
+- **Dependências enxutas:** Utilizar apenas componentes nativos do React Native (`View`, `Text`, `TextInput`, `TouchableOpacity`, `FlatList`, `Modal`, `Animated`, `SafeAreaView`, `StatusBar`) e `@react-native-async-storage/async-storage` para persistência offline.
+- **Navegação simples:** Gerenciar a navegação entre telas e modais diretamente via estado React (`useState`) no `App.js` (abas inferiores feitas com `View` + `TouchableOpacity` entre *Missões* e *Perfil*, além da tela/modal imersivo de *Batalha*), sem Expo Router ou React Navigation, garantindo estabilidade total no Expo Go.
+
+## Estrutura de Pastas Obrigatória
+
+```text
+Lume/
+├── App.js                        # Ponto de entrada, estado global (missões, XP, nível) e navegação entre abas
+├── index.js                      # Registro padrão do Expo
+├── AGENTS.md                     # Regras arquiteturais permanentes do projeto
+├── BACKLOG.md                    # Issues técnicas organizadas em ordem de execução
+└── src/
+    ├── assets/                   # Ícones/imagens locais
+    ├── theme/
+    │   └── colors.js             # Paleta de cores centralizada (Light Papel & Terracota)
+    ├── components/
+    │   ├── Button.jsx            # Botão reutilizável (primário, secundário, perigo)
+    │   ├── Input.jsx             # Campo de texto estilizado reutilizável
+    │   ├── BossItem.jsx          # Card do chefão para a FlatList (com barra de HP)
+    │   ├── HealthBar.jsx         # Barra de progresso animada (HP do monstro e XP do aluno)
+    │   └── CreateBossModal.jsx   # Modal para cadastrar nova missão/chefão
+    └── screens/
+        ├── MissionsScreen.jsx    # Tela principal: resumo de nível/XP + FlatList de chefões ativos
+        ├── BattleScreen.jsx      # Arena de foco: cronômetro regressivo, HP do monstro e animação de dano
+        └── ProfileScreen.jsx     # Estatísticas do estudante: nível, horas focadas, conquistas e histórico
 ```
 
-Run lint and typecheck before declaring any task done.
+## Diretrizes de Design e Paleta de Cores (Estética Editorial Clean — Light Papel & Terracota)
 
-## Navigation & Routing
+- **Visual:** Minimalista, leve e inspirado em cadernos de anotações modernos (estilo Notion/editorial), com espaçamento generoso, bordas finas e tipografia limpa.
+- **StatusBar:** Configurar com `barStyle="dark-content"` (ou `style="dark"`).
+- **Ilustrações dos Chefões:** Ilustrações geométricas minimalistas em traços finos (*line art* em `#1C1D1F` sobre fundo `#FFFFFF` / `#F7F6F2`) construídas exclusivamente com componentes nativos (`View` estilizadas).
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+### Paleta Obrigatória (`src/theme/colors.js`)
 
-## Building with EAS
+| Token | Hex | Uso |
+| :--- | :--- | :--- |
+| `background` | `#F7F6F2` | Off-white papel suave (fundo principal) |
+| `surface` | `#FFFFFF` | Branco puro para cards e modais |
+| `border` | `#E4E2DC` | Bordas finas e divisórias sutis |
+| `textPrimary` | `#1C1D1F` | Carvão profundo (textos principais e line art) |
+| `textSecondary` | `#686B70` | Cinza ardósia (subtítulos, rótulos e placeholders) |
+| `primary` | `#C86D3B` | Terracota / cobre (destaque Lume, botões principais, XP e dano flutuante) |
+| `danger` | `#C44545` | Carmim discreto (barra de HP do chefão e botão abandonar) |
+| `success` | `#3B8259` | Verde floresta suave (conquistas e chefão derrotado) |
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+## Comandos
 
-## Rules
+```bash
+npx expo install <package>  # SEMPRE usar para instalar pacotes compatíveis com o SDK do Expo
+npx expo start              # Iniciar servidor de desenvolvimento
+npx expo-doctor             # Diagnosticar dependências e configurações do projeto
+npx expo install --fix      # Corrigir versões incompatíveis de pacotes
+```
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+## Regras Gerais
+
+- Caso os diretórios `ios/` e `android/` não existam, nunca os crie ou edite manualmente — utilize Continuous Native Generation via `app.json`.
+- O Expo Go inclui apenas seus módulos nativos empacotados; não adicione bibliotecas com código nativo customizado incompatíveis com o Expo Go.
