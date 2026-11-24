@@ -109,7 +109,7 @@ Construir o card de missão/chefão para a `FlatList` da tela principal, incluin
 Estruturar o ponto de entrada `App.js` com gerenciamento de estado global (lista de chefões, XP, nível, minutos focados, chefões abatidos e conquistas), persistência automática via `AsyncStorage`, carga inicial povoada com 2 chefões de exemplo e navegação simples via `useState` (abas inferiores *Missões* e *Perfil* + abertura da *BattleScreen*).
 
 ### Checklist de Arquivos
-- [ ] `App.js`
+- [x] `App.js`
 
 ### Critérios de Aceite
 - `StatusBar` configurada com `barStyle="dark-content"` sobre fundo `#F7F6F2` e `SafeAreaView`.
