@@ -14,40 +14,15 @@ import MissionsScreen from './src/screens/MissionsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import colors from './src/theme/colors';
 
-const STORAGE_KEY = '@lume:state_v1';
+const STORAGE_KEY = '@lume:state_v2';
 
-const INITIAL_BOSSES = [
-  {
-    id: 'boss-1',
-    title: 'TCC: Capítulo 1',
-    subject: 'Trabalho de Conclusão',
-    difficulty: 'medium',
-    difficultyLabel: 'Médio',
-    bossName: 'Golem',
-    hp: 500,
-    maxHp: 1500,
-    defeated: false,
-    defeatedAt: null,
-  },
-  {
-    id: 'boss-2',
-    title: 'Lista de Cálculo',
-    subject: 'Cálculo I',
-    difficulty: 'easy',
-    difficultyLabel: 'Fácil',
-    bossName: 'Goblin',
-    hp: 500,
-    maxHp: 500,
-    defeated: false,
-    defeatedAt: null,
-  },
-];
+const INITIAL_BOSSES = [];
 
 const INITIAL_STATS = {
   level: 1,
-  xp: 200,
-  focusedMinutes: 100,
-  focusBlocksCompleted: 4,
+  xp: 0,
+  focusedMinutes: 0,
+  focusBlocksCompleted: 0,
 };
 
 export default function App() {
@@ -63,7 +38,7 @@ export default function App() {
         const raw = await AsyncStorage.getItem(STORAGE_KEY);
         if (raw !== null) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed.bosses) && parsed.bosses.length > 0) {
+          if (Array.isArray(parsed.bosses)) {
             setBosses(parsed.bosses);
           }
           if (parsed.stats) {

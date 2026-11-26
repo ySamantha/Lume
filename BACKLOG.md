@@ -130,8 +130,8 @@ Estruturar o ponto de entrada `App.js` com gerenciamento de estado global (lista
 Implementar a tela principal de missões com o resumo do estudante no topo e a listagem de chefões em `FlatList`, além do modal para criação de novas missões acadêmicas com seleção de dificuldade.
 
 ### Checklist de Arquivos
-- [ ] `src/screens/MissionsScreen.jsx`
-- [ ] `src/components/CreateBossModal.jsx`
+- [x] `src/screens/MissionsScreen.jsx`
+- [x] `src/components/CreateBossModal.jsx`
 
 ### Critérios de Aceite
 - Topo de `MissionsScreen.jsx` exibe card branco (`#FFFFFF`) com borda fina (`#E4E2DC`), mostrando Nível atual, barra de XP em terracota (`#C86D3B`) (`xpAtual / 500 XP`) e total de minutos focados.
