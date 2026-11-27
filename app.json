@@ -4,8 +4,13 @@
     "slug": "Lume",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "icon": "./src/assets/logoLume.png",
+    "splash": {
+      "image": "./src/assets/logoLume.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
