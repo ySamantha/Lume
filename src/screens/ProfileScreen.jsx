@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import {
   FlatList,
+  Modal,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -11,7 +13,10 @@ import {
   resolveBossDisplayName,
   resolveBossTier,
 } from '../components/BossItem';
+import Button from '../components/Button';
 import HealthBar from '../components/HealthBar';
+import HeroAvatar, { DEFAULT_HERO, HERO_OPTIONS } from '../components/HeroAvatar';
+import Input from '../components/Input';
 import { useTheme } from '../theme/colors';
 
 function getStudentTitle(level = 1) {
@@ -42,10 +47,17 @@ function formatDefeatedDate(isoString) {
   }
 }
 
-export default function ProfileScreen({ bosses = [], stats }) {
+export default function ProfileScreen({
+  bosses = [],
+  stats,
+  hero = DEFAULT_HERO,
+  onUpdateHero,
+}) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [subTab, setSubTab] = useState('history'); // 'history' | 'achievements'
+  const [editorVisible, setEditorVisible] = useState(false);
+  const [draftHero, setDraftHero] = useState({ ...DEFAULT_HERO, ...hero });
 
   const level = stats?.level || 1;
   const xp = stats?.xp || 0;
@@ -86,23 +98,61 @@ export default function ProfileScreen({ bosses = [], stats }) {
 
   const unlockedCount = achievements.filter((a) => a.unlocked).length;
 
+  function openHeroEditor() {
+    setDraftHero({ ...DEFAULT_HERO, ...(hero || {}) });
+    setEditorVisible(true);
+  }
+
+  function handleSaveHero() {
+    const cleanedHero = {
+      ...draftHero,
+      name: (draftHero.name || '').trim() || 'Estudante',
+    };
+    if (onUpdateHero) {
+      onUpdateHero(cleanedHero);
+    }
+    setEditorVisible(false);
+  }
+
   return (
     <View style={styles.container}>
-      {/* Card de Identidade e Nível do Estudante */}
+      {/* Card de Identidade, Avatar do Herói e Nível */}
       <View style={styles.profileCard}>
         <View style={styles.profileHeaderRow}>
-          <View style={styles.avatarBadge}>
-            <Text style={styles.avatarLevelNumber}>{level}</Text>
-            <Text style={styles.avatarLevelLabel}>NÍVEL</Text>
-          </View>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={openHeroEditor}
+            accessibilityRole="button"
+            accessibilityLabel="Personalizar avatar do herói"
+            style={styles.avatarTouchable}
+          >
+            <HeroAvatar hero={hero} size={68} />
+            <View style={styles.avatarLevelPill}>
+              <Text style={styles.avatarLevelPillText}>Nv. {level}</Text>
+            </View>
+          </TouchableOpacity>
 
           <View style={styles.identityCol}>
-            <Text style={styles.titleTag}>TÍTULO DO ESTUDANTE</Text>
-            <Text style={styles.studentTitle}>{getStudentTitle(level)}</Text>
+            <Text style={styles.titleTag}>
+              {getStudentTitle(level).toUpperCase()}
+            </Text>
+            <Text style={styles.studentName} numberOfLines={1}>
+              {hero?.name || 'Estudante'}
+            </Text>
             <Text style={styles.studentSubtitle}>
-              {unlockedCount} de {achievements.length} conquistas desbloqueadas
+              {unlockedCount} de {achievements.length} conquistas
             </Text>
           </View>
+
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={openHeroEditor}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir personalização do herói"
+            style={styles.editHeroBtn}
+          >
+            <Text style={styles.editHeroBtnText}>Editar</Text>
+          </TouchableOpacity>
         </View>
 
         <HealthBar
@@ -110,7 +160,6 @@ export default function ProfileScreen({ bosses = [], stats }) {
           max={500}
           color={colors.primary}
           height={8}
-          label="PROGRESSO PARA O PRÓXIMO NÍVEL"
           valueText={`${xp} / 500 XP`}
         />
       </View>
@@ -297,6 +346,237 @@ export default function ProfileScreen({ bosses = [], stats }) {
           )}
         />
       )}
+
+      {/* Modal de Caracterização do Herói */}
+      <Modal
+        visible={editorVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setEditorVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={styles.modalTag}>CARACTERIZAÇÃO</Text>
+                <Text style={styles.modalTitle}>Personalizar Herói</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setEditorVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Fechar personalização"
+                style={styles.closeBtn}
+              >
+                <Text style={styles.closeBtnText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.editorScrollContent}
+            >
+              {/* Prévia ao vivo do Herói */}
+              <View style={styles.previewStage}>
+                <HeroAvatar hero={draftHero} size={116} />
+              </View>
+
+              <Input
+                label="Nome do Herói"
+                placeholder="Ex: Samantha, Estudante..."
+                value={draftHero.name}
+                onChangeText={(text) =>
+                  setDraftHero((prev) => ({ ...prev, name: text }))
+                }
+              />
+
+              {/* Estilo de Cabelo */}
+              <View style={styles.optionGroup}>
+                <Text style={styles.optionLabel}>CABELO</Text>
+                <View style={styles.optionRow}>
+                  {HERO_OPTIONS.hairs.map((item) => {
+                    const active = draftHero.hair === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        activeOpacity={0.75}
+                        onPress={() =>
+                          setDraftHero((prev) => ({ ...prev, hair: item.key }))
+                        }
+                        style={[
+                          styles.optionPill,
+                          active && styles.optionPillActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionPillText,
+                            active && styles.optionPillTextActive,
+                          ]}
+                        >
+                          {item.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Cor do Cabelo */}
+              <View style={styles.optionGroup}>
+                <Text style={styles.optionLabel}>COR DO CABELO</Text>
+                <View style={styles.swatchRow}>
+                  {HERO_OPTIONS.hairColors.map((item) => {
+                    const active = draftHero.hairColor === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        activeOpacity={0.75}
+                        accessibilityLabel={`Cor do cabelo ${item.label}`}
+                        onPress={() =>
+                          setDraftHero((prev) => ({
+                            ...prev,
+                            hairColor: item.key,
+                          }))
+                        }
+                        style={[
+                          styles.swatchOuter,
+                          active && styles.swatchOuterActive,
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.swatchInner,
+                            { backgroundColor: item.key },
+                          ]}
+                        />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Expressão */}
+              <View style={styles.optionGroup}>
+                <Text style={styles.optionLabel}>EXPRESSÃO</Text>
+                <View style={styles.optionRow}>
+                  {HERO_OPTIONS.expressions.map((item) => {
+                    const active = draftHero.expression === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        activeOpacity={0.75}
+                        onPress={() =>
+                          setDraftHero((prev) => ({
+                            ...prev,
+                            expression: item.key,
+                          }))
+                        }
+                        style={[
+                          styles.optionPill,
+                          active && styles.optionPillActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionPillText,
+                            active && styles.optionPillTextActive,
+                          ]}
+                        >
+                          {item.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Acessório */}
+              <View style={styles.optionGroup}>
+                <Text style={styles.optionLabel}>ACESSÓRIO</Text>
+                <View style={styles.optionRow}>
+                  {HERO_OPTIONS.accessories.map((item) => {
+                    const active = draftHero.accessory === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        activeOpacity={0.75}
+                        onPress={() =>
+                          setDraftHero((prev) => ({
+                            ...prev,
+                            accessory: item.key,
+                          }))
+                        }
+                        style={[
+                          styles.optionPill,
+                          active && styles.optionPillActive,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.optionPillText,
+                            active && styles.optionPillTextActive,
+                          ]}
+                        >
+                          {item.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Cor da Capa / Cachecol */}
+              <View style={styles.optionGroup}>
+                <Text style={styles.optionLabel}>COR DA CAPA</Text>
+                <View style={styles.swatchRow}>
+                  {HERO_OPTIONS.cloakColors.map((item) => {
+                    const active = draftHero.cloakColor === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        activeOpacity={0.75}
+                        accessibilityLabel={`Cor da capa ${item.label}`}
+                        onPress={() =>
+                          setDraftHero((prev) => ({
+                            ...prev,
+                            cloakColor: item.key,
+                          }))
+                        }
+                        style={[
+                          styles.swatchOuter,
+                          active && styles.swatchOuterActive,
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.swatchInner,
+                            { backgroundColor: item.key },
+                          ]}
+                        />
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            </ScrollView>
+
+            <View style={styles.modalFooter}>
+              <Button
+                title="Cancelar"
+                variant="secondary"
+                onPress={() => setEditorVisible(false)}
+                style={styles.modalFooterBtn}
+              />
+              <Button
+                title="Salvar Herói"
+                variant="primary"
+                onPress={handleSaveHero}
+                style={styles.modalFooterBtn}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -320,29 +600,26 @@ function createStyles(colors) {
     profileHeaderRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 14,
+      gap: 12,
     },
-    avatarBadge: {
-      width: 56,
-      height: 56,
-      borderRadius: 12,
-      backgroundColor: colors.background,
+    avatarTouchable: {
+      position: 'relative',
+    },
+    avatarLevelPill: {
+      position: 'absolute',
+      bottom: -5,
+      right: -6,
+      backgroundColor: colors.primary,
+      borderRadius: 999,
+      paddingHorizontal: 7,
+      paddingVertical: 2,
       borderWidth: 1.5,
-      borderColor: colors.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
+      borderColor: colors.surface,
     },
-    avatarLevelNumber: {
-      fontSize: 20,
+    avatarLevelPillText: {
+      fontSize: 10,
       fontWeight: '800',
-      color: colors.primary,
-      lineHeight: 22,
-    },
-    avatarLevelLabel: {
-      fontSize: 9,
-      fontWeight: '700',
-      color: colors.textSecondary,
-      letterSpacing: 0.6,
+      color: colors.onPrimary,
     },
     identityCol: {
       flex: 1,
@@ -354,7 +631,7 @@ function createStyles(colors) {
       color: colors.primary,
       letterSpacing: 0.8,
     },
-    studentTitle: {
+    studentName: {
       fontSize: 18,
       fontWeight: '800',
       color: colors.textPrimary,
@@ -362,6 +639,19 @@ function createStyles(colors) {
     studentSubtitle: {
       fontSize: 12,
       color: colors.textSecondary,
+    },
+    editHeroBtn: {
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+    },
+    editHeroBtnText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primary,
     },
     metricsRow: {
       flexDirection: 'row',
@@ -570,6 +860,130 @@ function createStyles(colors) {
     },
     achievementPillTextUnlocked: {
       color: colors.success,
+    },
+    /* Modal de Caracterização */
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.overlay,
+      justifyContent: 'center',
+      paddingHorizontal: 18,
+      paddingVertical: 28,
+    },
+    modalSheet: {
+      backgroundColor: colors.surface,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 18,
+      maxHeight: '90%',
+      gap: 14,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+    },
+    modalTag: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: colors.primary,
+      letterSpacing: 0.8,
+    },
+    modalTitle: {
+      fontSize: 19,
+      fontWeight: '800',
+      color: colors.textPrimary,
+      marginTop: 2,
+    },
+    closeBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    closeBtnText: {
+      fontSize: 14,
+      color: colors.textSecondary,
+      fontWeight: '700',
+    },
+    editorScrollContent: {
+      gap: 14,
+      paddingBottom: 6,
+    },
+    previewStage: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 4,
+    },
+    optionGroup: {
+      gap: 8,
+    },
+    optionLabel: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.textSecondary,
+      letterSpacing: 0.6,
+    },
+    optionRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+    },
+    optionPill: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+    },
+    optionPillActive: {
+      borderColor: colors.primary,
+      backgroundColor: colors.surface,
+    },
+    optionPillText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.textSecondary,
+    },
+    optionPillTextActive: {
+      color: colors.primary,
+      fontWeight: '700',
+    },
+    swatchRow: {
+      flexDirection: 'row',
+      gap: 12,
+    },
+    swatchOuter: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      borderWidth: 2,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    swatchOuterActive: {
+      borderColor: colors.primary,
+    },
+    swatchInner: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: 'rgba(28, 29, 31, 0.25)',
+    },
+    modalFooter: {
+      flexDirection: 'row',
+      gap: 10,
+      paddingTop: 4,
+    },
+    modalFooterBtn: {
+      flex: 1,
     },
   });
 }

@@ -1,14 +1,18 @@
 import { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import BossItem from '../components/BossItem';
 import Button from '../components/Button';
 import CreateBossModal from '../components/CreateBossModal';
 import HealthBar from '../components/HealthBar';
+import HeroAvatar, { DEFAULT_HERO } from '../components/HeroAvatar';
 import { useTheme } from '../theme/colors';
+
+const LOGO_LUME = require('../assets/logoLume.png');
 
 export default function MissionsScreen({
   bosses = [],
   stats,
+  hero = DEFAULT_HERO,
   onSelectBoss,
   onAddBoss,
 }) {
@@ -22,9 +26,14 @@ export default function MissionsScreen({
     <View style={styles.container}>
       <View style={styles.summaryCard}>
         <View style={styles.summaryTopRow}>
-          <View>
-            <Text style={styles.summaryTag}>PROGRESSO DO ESTUDANTE</Text>
-            <Text style={styles.levelText}>Nível {stats?.level || 1}</Text>
+          <View style={styles.summaryIdentityRow}>
+            <HeroAvatar hero={hero} size={46} />
+            <View>
+              <Text style={styles.summaryTag}>
+                {(hero?.name || 'Estudante').toUpperCase()}
+              </Text>
+              <Text style={styles.levelText}>Nível {stats?.level || 1}</Text>
+            </View>
           </View>
           <Text style={styles.xpValueText}>{stats?.xp || 0} / 500 XP</Text>
         </View>
@@ -64,6 +73,13 @@ export default function MissionsScreen({
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyCard}>
+            <View style={styles.emptyLogoFrame}>
+              <Image
+                source={LOGO_LUME}
+                style={styles.emptyLogoImage}
+                resizeMode="contain"
+              />
+            </View>
             <Text style={styles.emptyTitle}>Nenhum chefão ativo</Text>
             <Text style={styles.emptySubtitle}>
               Cadastre suas entregas acadêmicas para transformá-las em chefões e
@@ -110,6 +126,11 @@ function createStyles(colors) {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
+    },
+    summaryIdentityRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
     },
     summaryTag: {
       fontSize: 10,
@@ -162,6 +183,23 @@ function createStyles(colors) {
       alignItems: 'center',
       gap: 10,
       marginTop: 8,
+    },
+    emptyLogoFrame: {
+      width: 148,
+      height: 148,
+      borderRadius: 16,
+      backgroundColor: '#FFFFFF',
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+      padding: 6,
+      marginBottom: 4,
+    },
+    emptyLogoImage: {
+      width: 136,
+      height: 136,
     },
     emptyTitle: {
       fontSize: 16,

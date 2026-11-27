@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Appearance,
+  Image,
   Platform,
   SafeAreaView,
   StatusBar,
@@ -10,10 +11,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { DEFAULT_HERO } from './src/components/HeroAvatar';
 import BattleScreen from './src/screens/BattleScreen';
 import MissionsScreen from './src/screens/MissionsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import { darkColors, lightColors, ThemeContext } from './src/theme/colors';
+
+const LOGO_ICON = require('./src/assets/logoIcon.png');
 
 const STORAGE_KEY = '@lume:state_v2';
 
@@ -138,6 +142,7 @@ const iconStyles = StyleSheet.create({
 export default function App() {
   const [bosses, setBosses] = useState(INITIAL_BOSSES);
   const [stats, setStats] = useState(INITIAL_STATS);
+  const [hero, setHero] = useState(DEFAULT_HERO);
   const [isDark, setIsDark] = useState(
     Appearance.getColorScheme() === 'dark'
   );
@@ -160,6 +165,9 @@ export default function App() {
           if (parsed.stats) {
             setStats(parsed.stats);
           }
+          if (parsed.hero) {
+            setHero({ ...DEFAULT_HERO, ...parsed.hero });
+          }
           if (parsed.theme === 'dark' || parsed.theme === 'light') {
             setIsDark(parsed.theme === 'dark');
           }
@@ -174,13 +182,19 @@ export default function App() {
     loadPersistedState();
   }, []);
 
-  async function persistState(nextBosses, nextStats, nextIsDark = isDark) {
+  async function persistState(
+    nextBosses,
+    nextStats,
+    nextIsDark = isDark,
+    nextHero = hero
+  ) {
     try {
       await AsyncStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
           bosses: nextBosses,
           stats: nextStats,
+          hero: nextHero,
           theme: nextIsDark ? 'dark' : 'light',
         })
       );
@@ -189,10 +203,16 @@ export default function App() {
     }
   }
 
+  function handleUpdateHero(nextHero) {
+    const mergedHero = { ...DEFAULT_HERO, ...nextHero };
+    setHero(mergedHero);
+    persistState(bosses, stats, isDark, mergedHero);
+  }
+
   function handleToggleTheme() {
     const nextIsDark = !isDark;
     setIsDark(nextIsDark);
-    persistState(bosses, stats, nextIsDark);
+    persistState(bosses, stats, nextIsDark, hero);
   }
 
   function handleAddBoss({ title, subject, difficulty }) {
@@ -315,7 +335,17 @@ export default function App() {
 
         <View style={styles.container}>
           <View style={styles.headerBar}>
-            <Text style={styles.brandTitle}>LUME</Text>
+            <View style={styles.brandRow}>
+              <View style={styles.logoBadge}>
+                <Image
+                  source={LOGO_ICON}
+                  style={styles.logoImage}
+                  resizeMode="contain"
+                  accessibilityLabel="Logo Lume"
+                />
+              </View>
+              <Text style={styles.brandTitle}>Lume</Text>
+            </View>
 
             <View style={styles.headerActions}>
               <TouchableOpacity
@@ -342,11 +372,17 @@ export default function App() {
               <MissionsScreen
                 bosses={bosses}
                 stats={stats}
+                hero={hero}
                 onSelectBoss={(boss) => setSelectedBossId(boss.id)}
                 onAddBoss={handleAddBoss}
               />
             ) : (
-              <ProfileScreen bosses={bosses} stats={stats} />
+              <ProfileScreen
+                bosses={bosses}
+                stats={stats}
+                hero={hero}
+                onUpdateHero={handleUpdateHero}
+              />
             )}
           </View>
 
@@ -431,10 +467,32 @@ function createStyles(colors) {
       justifyContent: 'space-between',
       backgroundColor: colors.background,
     },
+    brandRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    logoBadge: {
+      width: 56,
+      height: 40,
+      borderRadius: 10,
+      backgroundColor: '#FFFFFF',
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+      paddingHorizontal: 4,
+      paddingVertical: 3,
+    },
+    logoImage: {
+      width: 48,
+      height: 34,
+    },
     brandTitle: {
-      fontSize: 18,
+      fontSize: 22,
       fontWeight: '800',
-      letterSpacing: 2,
+      letterSpacing: 0.4,
       color: colors.textPrimary,
     },
     headerActions: {
