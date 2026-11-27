@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/assets/logoSemTitulo.png" alt="Logo Lume - Foco que vira conquista" width="220" />
+  <img src="src/assets/logoSemTitulo.png" alt="Logo Lume - Foco que vira conquista" width="280" />
 </p>
 
 <h1 align="center">Lume</h1>
