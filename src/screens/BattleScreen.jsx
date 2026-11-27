@@ -10,7 +10,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { BossEmblem, resolveBossDisplayName } from '../components/BossItem';
+import {
+  BossEmblem,
+  getBossXpReward,
+  resolveBossDisplayName,
+} from '../components/BossItem';
 import Button from '../components/Button';
 import HealthBar from '../components/HealthBar';
 import { useTheme } from '../theme/colors';
@@ -154,10 +158,14 @@ export default function BattleScreen({
       (result && result.bossJustDefeated) || boss.hp - 250 <= 0;
 
     if (defeated) {
+      const earnedXp =
+        result?.xpEarned ||
+        boss.xpReward ||
+        getBossXpReward(boss.bossName || boss.difficulty);
       setLastFeedback('Golpe final! Chefão derrotado (-250 HP).');
       setTimeout(() => {
         setVictoryInfo({
-          xpEarned: 300,
+          xpEarned: earnedXp,
           minutesEarned: 25,
           levelUpOccurred: result?.levelUpOccurred || false,
           nextLevel: result?.nextLevel || stats?.level || 1,
@@ -496,7 +504,9 @@ export default function BattleScreen({
               <View style={styles.rewardsBox}>
                 <View style={styles.rewardRow}>
                   <Text style={styles.rewardLabel}>Recompensa de Vitória</Text>
-                  <Text style={styles.rewardValuePrimary}>+300 XP</Text>
+                  <Text style={styles.rewardValuePrimary}>
+                    +{victoryInfo?.xpEarned || getBossXpReward(boss.bossName || boss.difficulty)} XP
+                  </Text>
                 </View>
 
                 <View style={styles.rewardDivider} />

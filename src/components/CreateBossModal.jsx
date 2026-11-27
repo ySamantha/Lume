@@ -19,21 +19,24 @@ const DIFFICULTIES = [
     label: 'Fácil',
     bossName: 'Gosminha',
     hp: 500,
-    blocks: '2 blocos de 25 min',
+    xp: 100,
+    blocks: '2 blocos',
   },
   {
     key: 'medium',
     label: 'Médio',
     bossName: 'Gosma Brava',
     hp: 1500,
-    blocks: '6 blocos de 25 min',
+    xp: 300,
+    blocks: '6 blocos',
   },
   {
     key: 'hard',
     label: 'Difícil',
     bossName: 'Gosma Rei',
     hp: 3000,
-    blocks: '12 blocos de 25 min',
+    xp: 600,
+    blocks: '12 blocos',
   },
 ];
 
@@ -148,7 +151,7 @@ export default function CreateBossModal({ visible, onClose, onCreate }) {
                           {item.label} • {item.bossName}
                         </Text>
                         <Text style={styles.difficultySub}>
-                          {item.hp} HP ({item.blocks})
+                          {item.hp} HP • {item.blocks} • +{item.xp} XP
                         </Text>
                       </View>
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
-import BossItem from '../components/BossItem';
+import BossItem, { getXpForNextLevel } from '../components/BossItem';
 import Button from '../components/Button';
 import CreateBossModal from '../components/CreateBossModal';
 import HealthBar from '../components/HealthBar';
@@ -21,6 +21,8 @@ export default function MissionsScreen({
   const [modalVisible, setModalVisible] = useState(false);
 
   const activeBosses = bosses.filter((boss) => !boss.defeated);
+  const currentLevel = stats?.level || 1;
+  const xpGoal = getXpForNextLevel(currentLevel);
 
   return (
     <View style={styles.container}>
@@ -32,15 +34,17 @@ export default function MissionsScreen({
               <Text style={styles.summaryTag}>
                 {(hero?.name || 'Estudante').toUpperCase()}
               </Text>
-              <Text style={styles.levelText}>Nível {stats?.level || 1}</Text>
+              <Text style={styles.levelText}>Nível {currentLevel}</Text>
             </View>
           </View>
-          <Text style={styles.xpValueText}>{stats?.xp || 0} / 500 XP</Text>
+          <Text style={styles.xpValueText}>
+            {stats?.xp || 0} / {xpGoal} XP
+          </Text>
         </View>
 
         <HealthBar
           current={stats?.xp || 0}
-          max={500}
+          max={xpGoal}
           color={colors.primary}
           height={8}
         />
