@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from 'react';
 import {
   Animated,
   FlatList,
-  Image,
   Modal,
   StyleSheet,
   Text,
@@ -18,8 +17,6 @@ import CreateBossModal from '../components/CreateBossModal';
 import HealthBar from '../components/HealthBar';
 import HeroAvatar, { DEFAULT_HERO } from '../components/HeroAvatar';
 import { useTheme } from '../theme/colors';
-
-const LOGO_LUME = require('../assets/logoLume.png');
 
 export default function MissionsScreen({
   bosses = [],
@@ -250,20 +247,13 @@ export default function MissionsScreen({
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyCard}>
-            <View style={styles.emptyLogoFrame}>
-              <Image
-                source={LOGO_LUME}
-                style={styles.emptyLogoImage}
-                resizeMode="contain"
-              />
-            </View>
             <Text style={styles.emptyTitle}>Nenhum chefão ativo</Text>
             <Text style={styles.emptySubtitle}>
               Cadastre suas entregas acadêmicas para transformá-las em chefões e
               iniciar seus blocos de foco.
             </Text>
             <Button
-              title="+ Cadastrar Primeiro Chefão"
+              title="+ Cadastrar Chefão"
               variant="primary"
               onPress={() => setModalVisible(true)}
               style={styles.emptyBtn}
@@ -428,23 +418,6 @@ function createStyles(colors) {
       alignItems: 'center',
       gap: 10,
       marginTop: 8,
-    },
-    emptyLogoFrame: {
-      width: 148,
-      height: 148,
-      borderRadius: 16,
-      backgroundColor: '#FFFFFF',
-      borderWidth: 1,
-      borderColor: colors.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-      padding: 6,
-      marginBottom: 4,
-    },
-    emptyLogoImage: {
-      width: 136,
-      height: 136,
     },
     emptyTitle: {
       fontSize: 16,
