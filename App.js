@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import {
+  getBossDeleteXpPenalty,
   getBossXpReward,
   getXpForNextLevel,
 } from './src/components/BossItem';
@@ -333,6 +334,31 @@ export default function App() {
     persistState(nextBosses, stats);
   }
 
+  function handleDeleteBoss(bossId) {
+    const target = bosses.find((b) => b.id === bossId);
+    if (!target || target.defeated) return { penalty: 0 };
+
+    const penalty = getBossDeleteXpPenalty(
+      target.bossName || target.difficulty
+    );
+    const nextBosses = bosses.filter((b) => b.id !== bossId);
+    const nextXp = Math.max(0, stats.xp - penalty);
+    const nextStats = {
+      ...stats,
+      xp: nextXp,
+    };
+
+    if (selectedBossId === bossId) {
+      setSelectedBossId(null);
+    }
+
+    setBosses(nextBosses);
+    setStats(nextStats);
+    persistState(nextBosses, nextStats);
+
+    return { penalty };
+  }
+
   const selectedBoss = bosses.find((b) => b.id === selectedBossId) || null;
   const themeValue = useMemo(
     () => ({ colors, isDark, toggleTheme: handleToggleTheme }),
@@ -400,6 +426,7 @@ export default function App() {
                 hero={hero}
                 onSelectBoss={(boss) => setSelectedBossId(boss.id)}
                 onAddBoss={handleAddBoss}
+                onDeleteBoss={handleDeleteBoss}
               />
             ) : (
               <ProfileScreen

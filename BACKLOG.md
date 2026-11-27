@@ -15,6 +15,9 @@ Planejamento completo do aplicativo **Lume** (gerenciador de foco e combate à p
 7. [Issue #7 — Arena de Batalha, Cronômetro, Modo Demo e Animações de Dano/Vitória](#issue-7--arena-de-batalha-cronômetro-modo-demo-e-animações-de-danovitória)
 8. [Issue #8 — Tela de Perfil, Níveis, Títulos e Conquistas](#issue-8--tela-de-perfil-níveis-títulos-e-conquistas)
 9. [Issue #9 — Validação Ponta a Ponta e Roteiro de Demonstração (30s)](#issue-9--validação-ponta-a-ponta-e-roteiro-de-demonstração-30s)
+10. [Issue #10 — Exclusão de Chefões Ativos com Penalidade de XP e Animação](#issue-10--exclusão-de-chefões-ativos-com-penalidade-de-xp-e-animação)
+11. [Issue #11 — Ciclo de Descanso Pomodoro (5 min) com Gosma Dormindo](#issue-11--ciclo-de-descanso-pomodoro-5-min-com-gosma-dormindo)
+12. [Issue #12 — Avisos de Reta Final, Vibração e Notificações Locais do Pomodoro](#issue-12--avisos-de-reta-final-vibração-e-notificações-locais-do-pomodoro)
 
 ---
 
@@ -204,3 +207,72 @@ Validar todas as telas, fluxos de estado, animações e persistência no Expo Go
 - Nenhum arquivo TypeScript (`.ts`/`.tsx`) ou biblioteca externa de estilização/navegação presente no projeto.
 - Fluxo de 30s validado: abrir app povoado -> entrar em *"Lista de Cálculo"* (`500/500 HP`) -> acionar **Modo Demo (5s)** -> aguardar `00:00` e verificar tremor + `-250 HP` -> repetir para derrotar (`0/500 HP`) -> conferir Modal de Vitória (`+300 XP`) -> navegar até **Perfil** e confirmar estatísticas atualizadas.
 - App inicia normalmente com `npx expo start`.
+
+---
+
+## Issue #10 — Exclusão de Chefões Ativos com Penalidade de XP e Animação
+
+**Labels:** `feature`, `gamification`, `animation`, `ui`
+
+### Descrição
+Permitir que o estudante apague um chefão da lista de **Chefões Ativos** aplicando uma penalidade leve e proporcional de XP (evitando desistências sem consequência), acompanhada de feedback visual animado (tremor na tela e na barra de XP enquanto o valor diminui).
+
+### Checklist de Arquivos
+- [x] `App.js` (função `handleDeleteBoss` com desconto proporcional de XP e persistência no `AsyncStorage`)
+- [x] `src/components/BossItem.jsx` (botão discreto de excluir chefão ativo)
+- [x] `src/screens/MissionsScreen.jsx` (modal de confirmação de exclusão + animação de tremor na tela e na barra de XP diminuindo)
+
+### Critérios de Aceite
+- Cada card de chefão ativo exibe uma ação discreta para excluir a missão.
+- Ao tocar em excluir, abre modal de confirmação informando a penalidade de XP proporcional à dificuldade:
+  - **Gosminha (Fácil):** `-20 XP`
+  - **Gosma Brava (Médio):** `-50 XP`
+  - **Gosma Rei (Difícil):** `-100 XP`
+- O XP nunca fica negativo (trava em `0 XP` do nível atual, sem rebaixar o nível do estudante).
+- Ao confirmar a exclusão:
+  - Remove o chefão da lista ativa e persiste no `AsyncStorage`.
+  - Executa animação nativa (`Animated`) fazendo a tela/card de progresso e a barra de XP tremerem enquanto a barra diminui suavemente (com indicação visual do `-XP`).
+
+---
+
+## Issue #11 — Ciclo de Descanso Pomodoro (5 min) com Gosma Dormindo
+
+**Labels:** `feature`, `core-loop`, `animation`, `ui`
+
+### Descrição
+Completar o método Pomodoro (`25 min de foco / 5 min de descanso`) na Arena de Batalha, alternando automaticamente para o modo de descanso após causar `-250 HP` (quando o chefão ainda não foi derrotado), com estética calma em verde (`#3B8259`), ilustrações da gosma dormindo e suporte ao Modo Demo (5s).
+
+### Checklist de Arquivos
+- [ ] `src/assets/gosminhaDormindo.jpg` (otimizar para `400×400` para carregamento instantâneo)
+- [ ] `src/assets/gosmaBravaDormindo.jpg` (otimizar para `400×400` para carregamento instantâneo)
+- [ ] `src/assets/gosmaReiDormindo.jpg` (otimizar para `400×400` para carregamento instantâneo)
+- [ ] `src/components/BossItem.jsx` (suporte ao estado `sleeping` em `BossEmblem` exibindo a ilustração dormindo + animação suave de respiração/sono)
+- [ ] `src/screens/BattleScreen.jsx` (ciclo `focus` 25:00 ↔ `break` 05:00, botão **Pular Descanso** e **Modo Demo (5s)** também reduzindo o descanso para `00:05`)
+
+### Critérios de Aceite
+- Ao zerar o bloco de `25:00` e aplicar `-250 HP` (com `HP > 0`), a Arena entra no estado **Descanso (`05:00`)** com opção de **Pular Descanso**.
+- Durante o descanso, o destaque do card da Arena muda de terracota para **verde calmo (`#3B8259` / `colors.success`)** com o selo **`● DESCANSO • 05:00`**.
+- A gosma exibe sua respectiva imagem dormindo (`gosminhaDormindo.jpg`, `gosmaBravaDormindo.jpg` ou `gosmaReiDormindo.jpg`).
+- O botão **Modo Demo (5s)** também ajusta o timer de descanso para `00:05` para facilitar testes e demonstração em vídeo.
+- Ao terminar o descanso, retorna automaticamente ao estado de foco (`25:00`) com a gosma acordada.
+
+---
+
+## Issue #12 — Avisos de Reta Final, Vibração e Notificações Locais do Pomodoro
+
+**Labels:** `feature`, `ux`, `core-loop`
+
+### Descrição
+Adicionar feedback discreto na reta final do bloco de foco e alertas confiáveis (vibração nativa + notificação local) ao finalizar tanto os 25 minutos de estudo quanto os 5 minutos de descanso, funcionando mesmo com o celular bloqueado ou em segundo plano.
+
+### Checklist de Arquivos
+- [ ] `package.json` (instalar `expo-notifications` via `npx expo install expo-notifications`)
+- [ ] `App.js` (configuração do handler de notificações e solicitação de permissão)
+- [ ] `src/screens/BattleScreen.jsx` (aviso visual silencioso `"Falta 1 min para o golpe!"`, `Vibration` nativo e agendamento/cancelamento das notificações locais)
+
+### Critérios de Aceite
+- Quando faltar `<= 60 segundos` no bloco de foco (25 min), exibe um **aviso visual silencioso** dentro da tela: **`"Falta 1 min para o golpe!"`** (sem som para não quebrar a concentração).
+- Ao zerar os `25:00` (fim do foco): dispara **vibração nativa (`Vibration`)** e **notificação local** avisando que o golpe de `-250 HP` foi aplicado e o descanso de 5 min começou.
+- Ao zerar os `05:00` (fim do descanso): dispara **vibração nativa (`Vibration`)** e **notificação local** avisando que o descanso acabou e a gosma acordou.
+- As notificações agendadas são canceladas corretamente caso o usuário pause, pule o descanso ou abandone a arena (evitando notificações fantasmas).
+
