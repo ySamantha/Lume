@@ -46,6 +46,17 @@ export function resolveBossDisplayName(bossName = '', difficulty = '') {
   return 'Gosminha';
 }
 
+export function getBossXpReward(typeOrDifficulty = '') {
+  const tier = resolveBossTier(typeOrDifficulty);
+  if (tier === 'hard') return 600;
+  if (tier === 'medium') return 300;
+  return 100;
+}
+
+export function getXpForNextLevel(level = 1) {
+  return Math.max(1, level) * 200;
+}
+
 export function BossEmblem({
   type = 'Gosminha',
   size = 64,
@@ -162,7 +173,6 @@ export default function BossItem({ boss, onPress }) {
 
   const displayBossName = resolveBossDisplayName(bossName, difficulty);
   const blocksRemaining = Math.max(0, Math.ceil(hp / 250));
-  const totalMinutesRemaining = blocksRemaining * 25;
 
   return (
     <TouchableOpacity
@@ -220,7 +230,7 @@ export default function BossItem({ boss, onPress }) {
         label={
           defeated
             ? 'MISSÃO CONCLUÍDA'
-            : `${blocksRemaining} ${blocksRemaining === 1 ? 'BLOCO RESTANTE' : 'BLOCOS RESTANTES'} (${totalMinutesRemaining} MIN)`
+            : `${blocksRemaining} ${blocksRemaining === 1 ? 'BLOCO RESTANTE' : 'BLOCOS RESTANTES'}`
         }
         valueText={`${hp} / ${maxHp} HP`}
       />

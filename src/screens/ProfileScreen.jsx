@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import {
   BossEmblem,
+  getBossXpReward,
+  getXpForNextLevel,
   resolveBossDisplayName,
   resolveBossTier,
 } from '../components/BossItem';
@@ -61,6 +63,7 @@ export default function ProfileScreen({
 
   const level = stats?.level || 1;
   const xp = stats?.xp || 0;
+  const xpGoal = getXpForNextLevel(level);
   const focusedMinutes = stats?.focusedMinutes || 0;
   const focusBlocks = stats?.focusBlocksCompleted || 0;
 
@@ -157,10 +160,10 @@ export default function ProfileScreen({
 
         <HealthBar
           current={xp}
-          max={500}
+          max={xpGoal}
           color={colors.primary}
           height={8}
-          valueText={`${xp} / 500 XP`}
+          valueText={`${xp} / ${xpGoal} XP`}
         />
       </View>
 
@@ -262,7 +265,12 @@ export default function ProfileScreen({
 
                 <View style={styles.historyRightCol}>
                   <View style={styles.xpBadge}>
-                    <Text style={styles.xpBadgeText}>+300 XP</Text>
+                    <Text style={styles.xpBadgeText}>
+                      +
+                      {item.xpReward ||
+                        getBossXpReward(item.bossName || item.difficulty)}{' '}
+                      XP
+                    </Text>
                   </View>
                   <Text style={styles.hpDefeatedText}>
                     {item.maxHp} HP zerados

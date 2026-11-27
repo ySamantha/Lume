@@ -11,6 +11,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import {
+  getBossXpReward,
+  getXpForNextLevel,
+} from './src/components/BossItem';
 import { DEFAULT_HERO } from './src/components/HeroAvatar';
 import BattleScreen from './src/screens/BattleScreen';
 import MissionsScreen from './src/screens/MissionsScreen';
@@ -163,7 +167,18 @@ export default function App() {
             setBosses(parsed.bosses);
           }
           if (parsed.stats) {
-            setStats(parsed.stats);
+            let loadedLevel = parsed.stats.level || 1;
+            let loadedXp = parsed.stats.xp || 0;
+            while (loadedXp >= getXpForNextLevel(loadedLevel)) {
+              loadedXp -= getXpForNextLevel(loadedLevel);
+              loadedLevel += 1;
+            }
+            setStats({
+              ...INITIAL_STATS,
+              ...parsed.stats,
+              level: loadedLevel,
+              xp: loadedXp,
+            });
           }
           if (parsed.hero) {
             setHero({ ...DEFAULT_HERO, ...parsed.hero });
@@ -217,9 +232,14 @@ export default function App() {
 
   function handleAddBoss({ title, subject, difficulty }) {
     const difficultyConfig = {
-      easy: { label: 'Fácil', bossName: 'Gosminha', maxHp: 500 },
-      medium: { label: 'Médio', bossName: 'Gosma Brava', maxHp: 1500 },
-      hard: { label: 'Difícil', bossName: 'Gosma Rei', maxHp: 3000 },
+      easy: { label: 'Fácil', bossName: 'Gosminha', maxHp: 500, xpReward: 100 },
+      medium: {
+        label: 'Médio',
+        bossName: 'Gosma Brava',
+        maxHp: 1500,
+        xpReward: 300,
+      },
+      hard: { label: 'Difícil', bossName: 'Gosma Rei', maxHp: 3000, xpReward: 600 },
     };
 
     const config = difficultyConfig[difficulty] || difficultyConfig.easy;
@@ -233,6 +253,7 @@ export default function App() {
       bossName: config.bossName,
       hp: config.maxHp,
       maxHp: config.maxHp,
+      xpReward: config.xpReward,
       defeated: false,
       defeatedAt: null,
     };
@@ -245,6 +266,7 @@ export default function App() {
   function handleCompleteFocusBlock(bossId) {
     let bossJustDefeated = false;
     let levelUpOccurred = false;
+    let xpEarned = 0;
 
     const nextBosses = bosses.map((boss) => {
       if (boss.id !== bossId || boss.defeated) return boss;
@@ -254,6 +276,8 @@ export default function App() {
 
       if (isNowDefeated) {
         bossJustDefeated = true;
+        xpEarned =
+          boss.xpReward || getBossXpReward(boss.bossName || boss.difficulty);
       }
 
       return {
@@ -264,11 +288,11 @@ export default function App() {
       };
     });
 
-    let nextXp = stats.xp + (bossJustDefeated ? 300 : 0);
+    let nextXp = stats.xp + xpEarned;
     let nextLevel = stats.level;
 
-    while (nextXp >= 500) {
-      nextXp -= 500;
+    while (nextXp >= getXpForNextLevel(nextLevel)) {
+      nextXp -= getXpForNextLevel(nextLevel);
       nextLevel += 1;
       levelUpOccurred = true;
     }
@@ -288,6 +312,7 @@ export default function App() {
     return {
       bossJustDefeated,
       levelUpOccurred,
+      xpEarned,
       nextLevel,
       nextXp,
     };
@@ -423,7 +448,7 @@ export default function App() {
                   activeTab === 'profile' && styles.tabTextActive,
                 ]}
               >
-                Perfil & Histórico
+                Perfil
               </Text>
             </TouchableOpacity>
           </View>
