@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  Appearance,
   Platform,
   SafeAreaView,
   StatusBar,
@@ -12,7 +13,7 @@ import {
 import BattleScreen from './src/screens/BattleScreen';
 import MissionsScreen from './src/screens/MissionsScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
-import colors from './src/theme/colors';
+import { darkColors, lightColors, ThemeContext } from './src/theme/colors';
 
 const STORAGE_KEY = '@lume:state_v2';
 
@@ -25,12 +26,127 @@ const INITIAL_STATS = {
   focusBlocksCompleted: 0,
 };
 
+function ThemeIcon({ isDark, colors }) {
+  if (isDark) {
+    /* Ícone minimalista de Sol (linhas geométricas nativas) */
+    return (
+      <View style={iconStyles.box}>
+        <View
+          style={[
+            iconStyles.sunRay,
+            { backgroundColor: colors.primary, transform: [{ rotate: '0deg' }] },
+          ]}
+        />
+        <View
+          style={[
+            iconStyles.sunRay,
+            { backgroundColor: colors.primary, transform: [{ rotate: '45deg' }] },
+          ]}
+        />
+        <View
+          style={[
+            iconStyles.sunRay,
+            { backgroundColor: colors.primary, transform: [{ rotate: '90deg' }] },
+          ]}
+        />
+        <View
+          style={[
+            iconStyles.sunRay,
+            { backgroundColor: colors.primary, transform: [{ rotate: '135deg' }] },
+          ]}
+        />
+        <View
+          style={[
+            iconStyles.sunMask,
+            { backgroundColor: colors.surface },
+          ]}
+        />
+        <View
+          style={[
+            iconStyles.sunCore,
+            {
+              borderColor: colors.primary,
+              backgroundColor: colors.surface,
+            },
+          ]}
+        />
+      </View>
+    );
+  }
+
+  /* Ícone minimalista de Lua Crescente (formas geométricas nativas) */
+  return (
+    <View style={iconStyles.box}>
+      <View
+        style={[
+          iconStyles.moonBody,
+          { backgroundColor: colors.textPrimary },
+        ]}
+      >
+        <View
+          style={[
+            iconStyles.moonCutout,
+            { backgroundColor: colors.surface },
+          ]}
+        />
+      </View>
+    </View>
+  );
+}
+
+const iconStyles = StyleSheet.create({
+  box: {
+    width: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sunRay: {
+    position: 'absolute',
+    width: 16,
+    height: 1.6,
+    borderRadius: 1,
+  },
+  sunMask: {
+    position: 'absolute',
+    width: 10.5,
+    height: 10.5,
+    borderRadius: 5.25,
+  },
+  sunCore: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: 1.6,
+  },
+  moonBody: {
+    width: 13,
+    height: 13,
+    borderRadius: 6.5,
+    overflow: 'hidden',
+  },
+  moonCutout: {
+    position: 'absolute',
+    top: -2.5,
+    right: -3,
+    width: 11,
+    height: 11,
+    borderRadius: 5.5,
+  },
+});
+
 export default function App() {
   const [bosses, setBosses] = useState(INITIAL_BOSSES);
   const [stats, setStats] = useState(INITIAL_STATS);
+  const [isDark, setIsDark] = useState(
+    Appearance.getColorScheme() === 'dark'
+  );
   const [activeTab, setActiveTab] = useState('missions'); // 'missions' | 'profile'
   const [selectedBossId, setSelectedBossId] = useState(null);
   const [isLoaded, setIsLoaded] = useState(false);
+
+  const colors = isDark ? darkColors : lightColors;
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   useEffect(() => {
     async function loadPersistedState() {
@@ -44,6 +160,9 @@ export default function App() {
           if (parsed.stats) {
             setStats(parsed.stats);
           }
+          if (parsed.theme === 'dark' || parsed.theme === 'light') {
+            setIsDark(parsed.theme === 'dark');
+          }
         }
       } catch (error) {
         console.error('Erro ao carregar dados do AsyncStorage:', error);
@@ -55,13 +174,14 @@ export default function App() {
     loadPersistedState();
   }, []);
 
-  async function persistState(nextBosses, nextStats) {
+  async function persistState(nextBosses, nextStats, nextIsDark = isDark) {
     try {
       await AsyncStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
           bosses: nextBosses,
           stats: nextStats,
+          theme: nextIsDark ? 'dark' : 'light',
         })
       );
     } catch (error) {
@@ -69,11 +189,17 @@ export default function App() {
     }
   }
 
+  function handleToggleTheme() {
+    const nextIsDark = !isDark;
+    setIsDark(nextIsDark);
+    persistState(bosses, stats, nextIsDark);
+  }
+
   function handleAddBoss({ title, subject, difficulty }) {
     const difficultyConfig = {
-      easy: { label: 'Fácil', bossName: 'Goblin', maxHp: 500 },
-      medium: { label: 'Médio', bossName: 'Golem', maxHp: 1500 },
-      hard: { label: 'Difícil', bossName: 'Dragão', maxHp: 3000 },
+      easy: { label: 'Fácil', bossName: 'Gosminha', maxHp: 500 },
+      medium: { label: 'Médio', bossName: 'Gosma Brava', maxHp: 1500 },
+      hard: { label: 'Difícil', bossName: 'Gosma Rei', maxHp: 3000 },
     };
 
     const config = difficultyConfig[difficulty] || difficultyConfig.easy;
@@ -147,175 +273,234 @@ export default function App() {
     };
   }
 
+  function handleAbandonBattle(bossId) {
+    const nextBosses = bosses.map((boss) => {
+      if (boss.id !== bossId || boss.defeated) return boss;
+
+      const nextHp = Math.min(boss.maxHp, boss.hp + 250);
+      return {
+        ...boss,
+        hp: nextHp,
+      };
+    });
+
+    setBosses(nextBosses);
+    persistState(nextBosses, stats);
+  }
+
   const selectedBoss = bosses.find((b) => b.id === selectedBossId) || null;
+  const themeValue = useMemo(
+    () => ({ colors, isDark, toggleTheme: handleToggleTheme }),
+    [colors, isDark, bosses, stats]
+  );
 
   if (!isLoaded) {
     return (
       <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+        <StatusBar
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor={colors.background}
+        />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
+    <ThemeContext.Provider value={themeValue}>
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor={colors.background}
+        />
 
-      <View style={styles.container}>
-        <View style={styles.headerBar}>
-          <View>
+        <View style={styles.container}>
+          <View style={styles.headerBar}>
             <Text style={styles.brandTitle}>LUME</Text>
-            <Text style={styles.brandSubtitle}>Caderno de Foco & Combate</Text>
-          </View>
-          <View style={styles.levelPill}>
-            <Text style={styles.levelPillText}>NÍVEL {stats.level}</Text>
-          </View>
-        </View>
 
-        <View style={styles.screenArea}>
-          {activeTab === 'missions' ? (
-            <MissionsScreen
-              bosses={bosses}
+            <View style={styles.headerActions}>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={handleToggleTheme}
+                accessibilityRole="switch"
+                accessibilityLabel={
+                  isDark ? 'Alternar para modo claro' : 'Alternar para modo escuro'
+                }
+                accessibilityState={{ checked: isDark }}
+                style={styles.themeToggleBtn}
+              >
+                <ThemeIcon isDark={isDark} colors={colors} />
+              </TouchableOpacity>
+
+              <View style={styles.levelPill}>
+                <Text style={styles.levelPillText}>NÍVEL {stats.level}</Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.screenArea}>
+            {activeTab === 'missions' ? (
+              <MissionsScreen
+                bosses={bosses}
+                stats={stats}
+                onSelectBoss={(boss) => setSelectedBossId(boss.id)}
+                onAddBoss={handleAddBoss}
+              />
+            ) : (
+              <ProfileScreen bosses={bosses} stats={stats} />
+            )}
+          </View>
+
+          <View style={styles.tabBar}>
+            <TouchableOpacity
+              activeOpacity={0.75}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: activeTab === 'missions' }}
+              style={[
+                styles.tabButton,
+                activeTab === 'missions' && styles.tabButtonActive,
+              ]}
+              onPress={() => setActiveTab('missions')}
+            >
+              <Text
+                style={[
+                  styles.tabText,
+                  activeTab === 'missions' && styles.tabTextActive,
+                ]}
+              >
+                Missões
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.75}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: activeTab === 'profile' }}
+              style={[
+                styles.tabButton,
+                activeTab === 'profile' && styles.tabButtonActive,
+              ]}
+              onPress={() => setActiveTab('profile')}
+            >
+              <Text
+                style={[
+                  styles.tabText,
+                  activeTab === 'profile' && styles.tabTextActive,
+                ]}
+              >
+                Perfil & Histórico
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {selectedBoss ? (
+            <BattleScreen
+              boss={selectedBoss}
               stats={stats}
-              onSelectBoss={(boss) => setSelectedBossId(boss.id)}
-              onAddBoss={handleAddBoss}
+              onClose={() => setSelectedBossId(null)}
+              onCompleteFocusBlock={() =>
+                handleCompleteFocusBlock(selectedBoss.id)
+              }
+              onAbandonBattle={() => handleAbandonBattle(selectedBoss.id)}
             />
-          ) : (
-            <ProfileScreen bosses={bosses} stats={stats} />
-          )}
+          ) : null}
         </View>
-
-        <View style={styles.tabBar}>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            style={[
-              styles.tabButton,
-              activeTab === 'missions' && styles.tabButtonActive,
-            ]}
-            onPress={() => setActiveTab('missions')}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === 'missions' && styles.tabTextActive,
-              ]}
-            >
-              Missões
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.75}
-            style={[
-              styles.tabButton,
-              activeTab === 'profile' && styles.tabButtonActive,
-            ]}
-            onPress={() => setActiveTab('profile')}
-          >
-            <Text
-              style={[
-                styles.tabText,
-                activeTab === 'profile' && styles.tabTextActive,
-              ]}
-            >
-              Perfil & Histórico
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {selectedBoss ? (
-          <BattleScreen
-            boss={selectedBoss}
-            stats={stats}
-            onClose={() => setSelectedBossId(null)}
-            onCompleteFocusBlock={() =>
-              handleCompleteFocusBlock(selectedBoss.id)
-            }
-          />
-        ) : null}
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </ThemeContext.Provider>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 24 : 0,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  headerBar: {
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.background,
-  },
-  brandTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 2,
-    color: colors.textPrimary,
-  },
-  brandSubtitle: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  levelPill: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
-  levelPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.primary,
-    letterSpacing: 0.6,
-  },
-  screenArea: {
-    flex: 1,
-  },
-  tabBar: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    gap: 12,
-  },
-  tabButton: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabButtonActive: {
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  tabTextActive: {
-    color: colors.primary,
-    fontWeight: '700',
-  },
-});
+function createStyles(colors) {
+  return StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 24 : 0,
+    },
+    container: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    headerBar: {
+      paddingHorizontal: 20,
+      paddingTop: 14,
+      paddingBottom: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: colors.background,
+    },
+    brandTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      letterSpacing: 2,
+      color: colors.textPrimary,
+    },
+    headerActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    themeToggleBtn: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 17,
+      width: 34,
+      height: 34,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    levelPill: {
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      minHeight: 32,
+      justifyContent: 'center',
+    },
+    levelPillText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.primary,
+      letterSpacing: 0.6,
+    },
+    screenArea: {
+      flex: 1,
+    },
+    tabBar: {
+      flexDirection: 'row',
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingHorizontal: 20,
+      paddingVertical: 10,
+      gap: 12,
+    },
+    tabButton: {
+      flex: 1,
+      paddingVertical: 10,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: 'transparent',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    tabButtonActive: {
+      backgroundColor: colors.background,
+      borderColor: colors.border,
+    },
+    tabText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: colors.textSecondary,
+    },
+    tabTextActive: {
+      color: colors.primary,
+      fontWeight: '700',
+    },
+  });
+}

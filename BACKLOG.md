@@ -154,7 +154,7 @@ Implementar a tela principal de missões com o resumo do estudante no topo e a l
 Implementar a tela/modal imersivo de batalha onde o estudante executa blocos de foco contra o chefão selecionado, com cronômetro regressivo, modo demonstração de 5 segundos, feedback animado de dano ao concluir o bloco e modal de vitória ao zerar o HP.
 
 ### Checklist de Arquivos
-- [ ] `src/screens/BattleScreen.jsx`
+- [x] `src/screens/BattleScreen.jsx`
 
 ### Critérios de Aceite
 - Exibe nome da missão, título do chefão, emblema geométrico em line art e `HealthBar` com `HP Atual / HP Total`.
@@ -178,7 +178,7 @@ Implementar a tela/modal imersivo de batalha onde o estudante executa blocos de 
 Implementar a tela de perfil com a progressão do estudante, estatísticas consolidadas de estudo, lista de conquistas e a aba/seção de **Histórico (Registro de Chefões Abatidos)** para manter os chefões derrotados organizados fora da tela principal de Missões.
 
 ### Checklist de Arquivos
-- [ ] `src/screens/ProfileScreen.jsx`
+- [x] `src/screens/ProfileScreen.jsx`
 
 ### Critérios de Aceite
 - Exibe o nível atual e o título correspondente do estudante (ex.: *Aprendiz da Chama*, *Guardião do Foco*, *Mestre da Jornada*).
@@ -197,8 +197,8 @@ Implementar a tela de perfil com a progressão do estudante, estatísticas conso
 Validar todas as telas, fluxos de estado, animações e persistência no Expo Go, garantindo que o aplicativo rode sem erros com `npx expo start` e permita demonstrar o ciclo completo em até 30 segundos.
 
 ### Checklist de Arquivos
-- [ ] `App.js` (verificação final)
-- [ ] `src/` (revisão de imports, extensões `.js`/`.jsx` e estilos)
+- [x] `App.js` (verificação final)
+- [x] `src/` (revisão de imports, extensões `.js`/`.jsx` e estilos)
 
 ### Critérios de Aceite
 - Nenhum arquivo TypeScript (`.ts`/`.tsx`) ou biblioteca externa de estilização/navegação presente no projeto.

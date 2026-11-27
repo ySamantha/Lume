@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -8,7 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import colors from '../theme/colors';
+import { useTheme } from '../theme/colors';
 import { BossEmblem } from './BossItem';
 import Button from './Button';
 import Input from './Input';
@@ -17,27 +17,30 @@ const DIFFICULTIES = [
   {
     key: 'easy',
     label: 'Fácil',
-    bossName: 'Goblin',
+    bossName: 'Gosminha',
     hp: 500,
     blocks: '2 blocos de 25 min',
   },
   {
     key: 'medium',
     label: 'Médio',
-    bossName: 'Golem',
+    bossName: 'Gosma Brava',
     hp: 1500,
     blocks: '6 blocos de 25 min',
   },
   {
     key: 'hard',
     label: 'Difícil',
-    bossName: 'Dragão',
+    bossName: 'Gosma Rei',
     hp: 3000,
     blocks: '12 blocos de 25 min',
   },
 ];
 
 export default function CreateBossModal({ visible, onClose, onCreate }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState('');
   const [difficulty, setDifficulty] = useState('easy');
@@ -85,6 +88,8 @@ export default function CreateBossModal({ visible, onClose, onCreate }) {
             </View>
             <TouchableOpacity
               onPress={handleResetAndClose}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar modal"
               style={styles.closeBtn}
             >
               <Text style={styles.closeBtnText}>✕</Text>
@@ -110,9 +115,7 @@ export default function CreateBossModal({ visible, onClose, onCreate }) {
             />
 
             <View style={styles.difficultySection}>
-              <Text style={styles.sectionLabel}>
-                DIFICULDADE & CHEFÃO
-              </Text>
+              <Text style={styles.sectionLabel}>DIFICULDADE & CHEFÃO</Text>
 
               <View style={styles.difficultyList}>
                 {DIFFICULTIES.map((item) => {
@@ -121,13 +124,19 @@ export default function CreateBossModal({ visible, onClose, onCreate }) {
                     <TouchableOpacity
                       key={item.key}
                       activeOpacity={0.75}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: isSelected }}
                       onPress={() => setDifficulty(item.key)}
                       style={[
                         styles.difficultyCard,
                         isSelected && styles.difficultyCardSelected,
                       ]}
                     >
-                      <BossEmblem type={item.bossName} size={42} />
+                      <BossEmblem
+                        type={item.bossName}
+                        size={52}
+                        animated={isSelected}
+                      />
 
                       <View style={styles.difficultyTextCol}>
                         <Text
@@ -180,127 +189,129 @@ export default function CreateBossModal({ visible, onClose, onCreate }) {
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(28, 29, 31, 0.45)',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 20,
-    gap: 18,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  modalTag: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.primary,
-    letterSpacing: 0.8,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginTop: 2,
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeBtnText: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    fontWeight: '700',
-  },
-  formArea: {
-    gap: 14,
-  },
-  difficultySection: {
-    gap: 8,
-  },
-  sectionLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.textSecondary,
-    letterSpacing: 0.3,
-  },
-  difficultyList: {
-    gap: 8,
-  },
-  difficultyCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    gap: 12,
-  },
-  difficultyCardSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.surface,
-  },
-  difficultyTextCol: {
-    flex: 1,
-    gap: 2,
-  },
-  difficultyTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  difficultyTitleSelected: {
-    color: colors.primary,
-  },
-  difficultySub: {
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  radioOuter: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioOuterSelected: {
-    borderColor: colors.primary,
-  },
-  radioInner: {
-    width: 9,
-    height: 9,
-    borderRadius: 4.5,
-    backgroundColor: colors.primary,
-  },
-  errorText: {
-    fontSize: 13,
-    color: colors.danger,
-    fontWeight: '500',
-  },
-  footerRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
-  },
-  footerBtn: {
-    flex: 1,
-  },
-});
+function createStyles(colors) {
+  return StyleSheet.create({
+    overlay: {
+      flex: 1,
+      backgroundColor: colors.overlay,
+      justifyContent: 'center',
+      paddingHorizontal: 20,
+    },
+    sheet: {
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 20,
+      gap: 18,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+    },
+    modalTag: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: colors.primary,
+      letterSpacing: 0.8,
+    },
+    modalTitle: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: colors.textPrimary,
+      marginTop: 2,
+    },
+    closeBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    closeBtnText: {
+      fontSize: 14,
+      color: colors.textSecondary,
+      fontWeight: '700',
+    },
+    formArea: {
+      gap: 14,
+    },
+    difficultySection: {
+      gap: 8,
+    },
+    sectionLabel: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.textSecondary,
+      letterSpacing: 0.3,
+    },
+    difficultyList: {
+      gap: 8,
+    },
+    difficultyCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      gap: 12,
+    },
+    difficultyCardSelected: {
+      borderColor: colors.primary,
+      backgroundColor: colors.surface,
+    },
+    difficultyTextCol: {
+      flex: 1,
+      gap: 2,
+    },
+    difficultyTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.textPrimary,
+    },
+    difficultyTitleSelected: {
+      color: colors.primary,
+    },
+    difficultySub: {
+      fontSize: 12,
+      color: colors.textSecondary,
+    },
+    radioOuter: {
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      borderWidth: 1.5,
+      borderColor: colors.border,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    radioOuterSelected: {
+      borderColor: colors.primary,
+    },
+    radioInner: {
+      width: 9,
+      height: 9,
+      borderRadius: 4.5,
+      backgroundColor: colors.primary,
+    },
+    errorText: {
+      fontSize: 13,
+      color: colors.danger,
+      fontWeight: '600',
+    },
+    footerRow: {
+      flexDirection: 'row',
+      gap: 10,
+      marginTop: 4,
+    },
+    footerBtn: {
+      flex: 1,
+    },
+  });
+}

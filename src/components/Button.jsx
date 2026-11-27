@@ -1,5 +1,6 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
-import colors from '../theme/colors';
+import { useTheme } from '../theme/colors';
 
 export default function Button({
   title,
@@ -10,6 +11,9 @@ export default function Button({
   children,
   ...rest
 }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const variantStyles = {
     primary: styles.primaryButton,
     secondary: styles.secondaryButton,
@@ -28,6 +32,8 @@ export default function Button({
     <TouchableOpacity
       activeOpacity={0.75}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
       style={[
         styles.button,
         variantStyles[variant] || styles.primaryButton,
@@ -54,58 +60,60 @@ export default function Button({
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    minHeight: 46,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 8,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flexDirection: 'row',
-  },
-  primaryButton: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  secondaryButton: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-  },
-  dangerButton: {
-    backgroundColor: colors.surface,
-    borderColor: colors.danger,
-  },
-  ghostButton: {
-    backgroundColor: 'transparent',
-    borderColor: colors.border,
-    minHeight: 34,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  disabledButton: {
-    opacity: 0.45,
-  },
-  text: {
-    fontSize: 15,
-    fontWeight: '600',
-    letterSpacing: 0.2,
-  },
-  primaryText: {
-    color: colors.surface,
-  },
-  secondaryText: {
-    color: colors.textPrimary,
-  },
-  dangerText: {
-    color: colors.danger,
-  },
-  ghostText: {
-    color: colors.textSecondary,
-    fontSize: 13,
-  },
-  disabledText: {
-    color: colors.textSecondary,
-  },
-});
+function createStyles(colors) {
+  return StyleSheet.create({
+    button: {
+      minHeight: 46,
+      paddingHorizontal: 18,
+      paddingVertical: 11,
+      borderRadius: 8,
+      borderWidth: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      flexDirection: 'row',
+    },
+    primaryButton: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    secondaryButton: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+    },
+    dangerButton: {
+      backgroundColor: colors.surface,
+      borderColor: colors.danger,
+    },
+    ghostButton: {
+      backgroundColor: 'transparent',
+      borderColor: colors.border,
+      minHeight: 34,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+    },
+    disabledButton: {
+      opacity: 0.45,
+    },
+    text: {
+      fontSize: 15,
+      fontWeight: '700',
+      letterSpacing: 0.2,
+    },
+    primaryText: {
+      color: colors.onPrimary,
+    },
+    secondaryText: {
+      color: colors.textPrimary,
+    },
+    dangerText: {
+      color: colors.danger,
+    },
+    ghostText: {
+      color: colors.textSecondary,
+      fontSize: 13,
+    },
+    disabledText: {
+      color: colors.textSecondary,
+    },
+  });
+}
