@@ -243,11 +243,11 @@ Permitir que o estudante apague um chefão da lista de **Chefões Ativos** aplic
 Completar o método Pomodoro (`25 min de foco / 5 min de descanso`) na Arena de Batalha, alternando automaticamente para o modo de descanso após causar `-250 HP` (quando o chefão ainda não foi derrotado), com estética calma em verde (`#3B8259`), ilustrações da gosma dormindo e suporte ao Modo Demo (5s).
 
 ### Checklist de Arquivos
-- [ ] `src/assets/gosminhaDormindo.jpg` (otimizar para `400×400` para carregamento instantâneo)
-- [ ] `src/assets/gosmaBravaDormindo.jpg` (otimizar para `400×400` para carregamento instantâneo)
-- [ ] `src/assets/gosmaReiDormindo.jpg` (otimizar para `400×400` para carregamento instantâneo)
-- [ ] `src/components/BossItem.jsx` (suporte ao estado `sleeping` em `BossEmblem` exibindo a ilustração dormindo + animação suave de respiração/sono)
-- [ ] `src/screens/BattleScreen.jsx` (ciclo `focus` 25:00 ↔ `break` 05:00, botão **Pular Descanso** e **Modo Demo (5s)** também reduzindo o descanso para `00:05`)
+- [x] `src/assets/gosminhaDormindo.jpg` (otimizar para `400×400` para carregamento instantâneo)
+- [x] `src/assets/gosmaBravaDormindo.jpg` (otimizar para `400×400` para carregamento instantâneo)
+- [x] `src/assets/gosmaReiDormindo.jpg` (otimizar para `400×400` para carregamento instantâneo)
+- [x] `src/components/BossItem.jsx` (suporte ao estado `sleeping` em `BossEmblem` exibindo a ilustração dormindo + animação suave de respiração/sono)
+- [x] `src/screens/BattleScreen.jsx` (ciclo `focus` 25:00 ↔ `break` 05:00, botão **Pular Descanso** e **Modo Demo (5s)** também reduzindo o descanso para `00:05`)
 
 ### Critérios de Aceite
 - Ao zerar o bloco de `25:00` e aplicar `-250 HP` (com `HP > 0`), a Arena entra no estado **Descanso (`05:00`)** com opção de **Pular Descanso**.
@@ -266,9 +266,9 @@ Completar o método Pomodoro (`25 min de foco / 5 min de descanso`) na Arena de 
 Adicionar feedback discreto na reta final do bloco de foco e alertas confiáveis (vibração nativa + notificação local) ao finalizar tanto os 25 minutos de estudo quanto os 5 minutos de descanso, funcionando mesmo com o celular bloqueado ou em segundo plano.
 
 ### Checklist de Arquivos
-- [ ] `package.json` (instalar `expo-notifications` via `npx expo install expo-notifications`)
-- [ ] `App.js` (configuração do handler de notificações e solicitação de permissão)
-- [ ] `src/screens/BattleScreen.jsx` (aviso visual silencioso `"Falta 1 min para o golpe!"`, `Vibration` nativo e agendamento/cancelamento das notificações locais)
+- [x] `package.json` (instalar `expo-notifications` via `npx expo install expo-notifications`)
+- [x] `App.js` (configuração do handler de notificações e solicitação de permissão)
+- [x] `src/screens/BattleScreen.jsx` (aviso visual silencioso `"Falta 1 min para o golpe!"`, `Vibration` nativo e agendamento/cancelamento das notificações locais)
 
 ### Critérios de Aceite
 - Quando faltar `<= 60 segundos` no bloco de foco (25 min), exibe um **aviso visual silencioso** dentro da tela: **`"Falta 1 min para o golpe!"`** (sem som para não quebrar a concentração).

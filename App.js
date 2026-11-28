@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Appearance,
@@ -23,6 +24,17 @@ import ProfileScreen from './src/screens/ProfileScreen';
 import { darkColors, lightColors, ThemeContext } from './src/theme/colors';
 
 const LOGO_ICON = require('./src/assets/logoIcon.png');
+
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 const STORAGE_KEY = '@lume:state_v2';
 
@@ -196,6 +208,28 @@ export default function App() {
     }
 
     loadPersistedState();
+
+    async function setupNotifications() {
+      if (Platform.OS === 'web') return;
+      try {
+        if (Platform.OS === 'android') {
+          await Notifications.setNotificationChannelAsync('lume-pomodoro', {
+            name: 'Lume Pomodoro',
+            importance: Notifications.AndroidImportance.HIGH,
+            vibrationPattern: [0, 250, 120, 250],
+          });
+        }
+        const { status: existingStatus } =
+          await Notifications.getPermissionsAsync();
+        if (existingStatus !== 'granted') {
+          await Notifications.requestPermissionsAsync();
+        }
+      } catch (error) {
+        console.warn('Permissão de notificações não disponível:', error);
+      }
+    }
+
+    setupNotifications();
   }, []);
 
   async function persistState(
