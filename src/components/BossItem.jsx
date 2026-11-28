@@ -17,6 +17,12 @@ const BOSS_ASSETS = {
   hard: require('../assets/gosmaRei.jpg'),
 };
 
+const BOSS_SLEEPING_ASSETS = {
+  easy: require('../assets/gosminhaDormindo.jpg'),
+  medium: require('../assets/gosmaBravaDormindo.jpg'),
+  hard: require('../assets/gosmaReiDormindo.jpg'),
+};
+
 export function resolveBossTier(type = '') {
   const normalized = (type || '').toLowerCase();
   if (
@@ -53,6 +59,13 @@ export function getBossXpReward(typeOrDifficulty = '') {
   return 100;
 }
 
+export function getBossDeleteXpPenalty(typeOrDifficulty = '') {
+  const tier = resolveBossTier(typeOrDifficulty);
+  if (tier === 'hard') return 100;
+  if (tier === 'medium') return 50;
+  return 20;
+}
+
 export function getXpForNextLevel(level = 1) {
   return Math.max(1, level) * 200;
 }
@@ -62,12 +75,16 @@ export function BossEmblem({
   size = 64,
   defeated = false,
   animated = true,
+  sleeping = false,
 }) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const tier = resolveBossTier(type);
-  const imageSource = BOSS_ASSETS[tier] || BOSS_ASSETS.easy;
+  const isSleeping = sleeping && !defeated;
+  const imageSource = isSleeping
+    ? BOSS_SLEEPING_ASSETS[tier] || BOSS_SLEEPING_ASSETS.easy
+    : BOSS_ASSETS[tier] || BOSS_ASSETS.easy;
   const shouldAnimate = !defeated && animated;
 
   const bounceAnim = useRef(new Animated.Value(0)).current;
@@ -78,46 +95,63 @@ export function BossEmblem({
       return undefined;
     }
 
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(bounceAnim, {
-          toValue: 1,
-          duration: 550,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(bounceAnim, {
-          toValue: -1,
-          duration: 600,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(bounceAnim, {
-          toValue: 0,
-          duration: 500,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    );
+    const loop = isSleeping
+      ? Animated.loop(
+          Animated.sequence([
+            Animated.timing(bounceAnim, {
+              toValue: 1,
+              duration: 1350,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+            Animated.timing(bounceAnim, {
+              toValue: 0,
+              duration: 1350,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+          ])
+        )
+      : Animated.loop(
+          Animated.sequence([
+            Animated.timing(bounceAnim, {
+              toValue: 1,
+              duration: 550,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+            Animated.timing(bounceAnim, {
+              toValue: -1,
+              duration: 600,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+            Animated.timing(bounceAnim, {
+              toValue: 0,
+              duration: 500,
+              easing: Easing.inOut(Easing.ease),
+              useNativeDriver: true,
+            }),
+          ])
+        );
 
     loop.start();
     return () => loop.stop();
-  }, [shouldAnimate, bounceAnim]);
+  }, [shouldAnimate, isSleeping, bounceAnim]);
 
   const translateY = bounceAnim.interpolate({
     inputRange: [-1, 0, 1],
-    outputRange: [-3, 0, 2.5],
+    outputRange: isSleeping ? [0, 0, 1] : [-3, 0, 2.5],
   });
 
   const scaleY = bounceAnim.interpolate({
     inputRange: [-1, 0, 1],
-    outputRange: [1.05, 1, 0.93],
+    outputRange: isSleeping ? [1, 1, 0.965] : [1.05, 1, 0.93],
   });
 
   const scaleX = bounceAnim.interpolate({
     inputRange: [-1, 0, 1],
-    outputRange: [0.96, 1, 1.06],
+    outputRange: isSleeping ? [1, 1, 1.025] : [0.96, 1, 1.06],
   });
 
   return (
@@ -127,7 +161,8 @@ export function BossEmblem({
         {
           width: size,
           height: size,
-          borderColor: defeated ? colors.success : colors.border,
+          borderColor:
+            defeated || isSleeping ? colors.success : colors.border,
         },
       ]}
     >
@@ -155,7 +190,7 @@ export function BossEmblem({
   );
 }
 
-export default function BossItem({ boss, onPress }) {
+export default function BossItem({ boss, onPress, onDelete }) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -213,8 +248,22 @@ export default function BossItem({ boss, onPress }) {
               <Text style={styles.defeatedBadgeText}>ABATIDO</Text>
             </View>
           ) : (
-            <View style={styles.actionBadge}>
-              <Text style={styles.actionBadgeText}>Focar →</Text>
+            <View style={styles.actionsRow}>
+              <View style={styles.actionBadge}>
+                <Text style={styles.actionBadgeText}>Focar →</Text>
+              </View>
+              {onDelete ? (
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => onDelete(boss)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Excluir chefão ${title}`}
+                  style={styles.deleteIconBtn}
+                >
+                  <Text style={styles.deleteIconText}>✕</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           )}
         </View>
@@ -285,6 +334,26 @@ function createStyles(colors) {
     statusColumn: {
       alignItems: 'flex-end',
       justifyContent: 'center',
+    },
+    actionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    deleteIconBtn: {
+      width: 28,
+      height: 28,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    deleteIconText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.textSecondary,
     },
     actionBadge: {
       paddingHorizontal: 10,

@@ -14,7 +14,7 @@ O Expo lança mudanças a cada versão do SDK. Antes de tocar em qualquer API do
 - **100% React Native com Expo:** Proibido usar HTML, CSS web, Tailwind ou TypeScript (`.ts` / `.tsx`).
 - **Linguagem:** JavaScript moderno (ES6+), usando **`.js`** na raiz (`index.js`, `App.js`) e em arquivos de configuração/tema (`src/theme/colors.js`), e **`.jsx`** para todos os componentes e telas dentro de `src/components/` e `src/screens/`.
 - **Estilização:** Exclusivamente `StyleSheet.create` nativo do React Native (proibido usar bibliotecas externas de CSS-in-JS).
-- **Dependências enxutas:** Utilizar apenas componentes nativos do React Native (`View`, `Text`, `TextInput`, `TouchableOpacity`, `FlatList`, `Modal`, `Animated`, `SafeAreaView`, `StatusBar`) e `@react-native-async-storage/async-storage` para persistência offline.
+- **Dependências enxutas:** Utilizar apenas componentes nativos do React Native (`View`, `Text`, `TextInput`, `TouchableOpacity`, `FlatList`, `Modal`, `Animated`, `SafeAreaView`, `StatusBar`, `Vibration`), `@react-native-async-storage/async-storage` para persistência offline e `expo-notifications` para alertas locais do Pomodoro.
 - **Navegação simples:** Gerenciar a navegação entre telas e modais diretamente via estado React (`useState`) no `App.js` (abas inferiores feitas com `View` + `TouchableOpacity` entre *Missões* e *Perfil*, além da tela/modal imersivo de *Batalha*), sem Expo Router ou React Navigation, garantindo estabilidade total no Expo Go.
 
 ## Estrutura de Pastas Obrigatória
@@ -32,9 +32,10 @@ Lume/
     ├── components/
     │   ├── Button.jsx            # Botão reutilizável (primário, secundário, perigo)
     │   ├── Input.jsx             # Campo de texto estilizado reutilizável
-    │   ├── BossItem.jsx          # Card do chefão para a FlatList (com barra de HP)
-    │   ├── HealthBar.jsx         # Barra de progresso animada (HP do monstro e XP do aluno)
-    │   └── CreateBossModal.jsx   # Modal para cadastrar nova missão/chefão
+    │   ├── BossItem.jsx          # Card do chefão para a FlatList (com barra de HP e gosmas acordadas/dormindo)
+    │   ├── HealthBar.jsx         # Barra de progresso animada (HP do monstro, XP do aluno e carga do golpe)
+    │   ├── CreateBossModal.jsx   # Modal para cadastrar nova missão/chefão
+    │   └── HeroAvatar.jsx        # Avatar humano personalizável em line art nativo
     └── screens/
         ├── MissionsScreen.jsx    # Tela principal: resumo de nível/XP + FlatList de chefões ativos
         ├── BattleScreen.jsx      # Arena de foco: cronômetro regressivo, HP do monstro e animação de dano

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Appearance,
@@ -12,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import {
+  getBossDeleteXpPenalty,
   getBossXpReward,
   getXpForNextLevel,
 } from './src/components/BossItem';
@@ -22,6 +24,17 @@ import ProfileScreen from './src/screens/ProfileScreen';
 import { darkColors, lightColors, ThemeContext } from './src/theme/colors';
 
 const LOGO_ICON = require('./src/assets/logoIcon.png');
+
+if (Platform.OS !== 'web') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 const STORAGE_KEY = '@lume:state_v2';
 
@@ -195,6 +208,28 @@ export default function App() {
     }
 
     loadPersistedState();
+
+    async function setupNotifications() {
+      if (Platform.OS === 'web') return;
+      try {
+        if (Platform.OS === 'android') {
+          await Notifications.setNotificationChannelAsync('lume-pomodoro', {
+            name: 'Lume Pomodoro',
+            importance: Notifications.AndroidImportance.HIGH,
+            vibrationPattern: [0, 250, 120, 250],
+          });
+        }
+        const { status: existingStatus } =
+          await Notifications.getPermissionsAsync();
+        if (existingStatus !== 'granted') {
+          await Notifications.requestPermissionsAsync();
+        }
+      } catch (error) {
+        console.warn('Permissão de notificações não disponível:', error);
+      }
+    }
+
+    setupNotifications();
   }, []);
 
   async function persistState(
@@ -333,6 +368,31 @@ export default function App() {
     persistState(nextBosses, stats);
   }
 
+  function handleDeleteBoss(bossId) {
+    const target = bosses.find((b) => b.id === bossId);
+    if (!target || target.defeated) return { penalty: 0 };
+
+    const penalty = getBossDeleteXpPenalty(
+      target.bossName || target.difficulty
+    );
+    const nextBosses = bosses.filter((b) => b.id !== bossId);
+    const nextXp = Math.max(0, stats.xp - penalty);
+    const nextStats = {
+      ...stats,
+      xp: nextXp,
+    };
+
+    if (selectedBossId === bossId) {
+      setSelectedBossId(null);
+    }
+
+    setBosses(nextBosses);
+    setStats(nextStats);
+    persistState(nextBosses, nextStats);
+
+    return { penalty };
+  }
+
   const selectedBoss = bosses.find((b) => b.id === selectedBossId) || null;
   const themeValue = useMemo(
     () => ({ colors, isDark, toggleTheme: handleToggleTheme }),
@@ -400,6 +460,7 @@ export default function App() {
                 hero={hero}
                 onSelectBoss={(boss) => setSelectedBossId(boss.id)}
                 onAddBoss={handleAddBoss}
+                onDeleteBoss={handleDeleteBoss}
               />
             ) : (
               <ProfileScreen

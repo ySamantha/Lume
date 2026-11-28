@@ -1,3 +1,4 @@
+import * as Notifications from 'expo-notifications';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -8,6 +9,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
+  Vibration,
   View,
 } from 'react-native';
 import {
@@ -20,7 +22,8 @@ import HealthBar from '../components/HealthBar';
 import { useTheme } from '../theme/colors';
 
 const DEFAULT_FOCUS_SECONDS = 25 * 60; // 25:00
-const DEMO_FOCUS_SECONDS = 5; // 00:05
+const DEFAULT_BREAK_SECONDS = 5 * 60; // 05:00
+const DEMO_SECONDS = 5; // 00:05
 
 export default function BattleScreen({
   boss,
@@ -32,6 +35,7 @@ export default function BattleScreen({
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  const [phase, setPhase] = useState('focus'); // 'focus' | 'break'
   const [secondsLeft, setSecondsLeft] = useState(DEFAULT_FOCUS_SECONDS);
   const [isRunning, setIsRunning] = useState(false);
   const [hasStartedBlock, setHasStartedBlock] = useState(false);
@@ -39,6 +43,10 @@ export default function BattleScreen({
   const [lastFeedback, setLastFeedback] = useState('');
   const [victoryInfo, setVictoryInfo] = useState(null);
   const [abandonModalVisible, setAbandonModalVisible] = useState(false);
+
+  const breakAutoStartRef = useRef(null);
+  const scheduledNotifIdRef = useRef(null);
+  const endTimestampRef = useRef(null);
 
   const shakeAnim = useRef(new Animated.Value(0)).current;
   const damageOpacity = useRef(new Animated.Value(0)).current;
@@ -70,27 +78,103 @@ export default function BattleScreen({
     return () => pulseLoop.stop();
   }, [isRunning, pulseAnim]);
 
+  async function cancelScheduledNotification() {
+    if (Platform.OS === 'web') return;
+    if (scheduledNotifIdRef.current) {
+      const idToCancel = scheduledNotifIdRef.current;
+      scheduledNotifIdRef.current = null;
+      try {
+        await Notifications.cancelScheduledNotificationAsync(idToCancel);
+      } catch (error) {
+        console.warn('Não foi possível cancelar notificação:', error);
+      }
+    }
+  }
+
+  async function schedulePhaseNotification(targetPhase, delaySeconds) {
+    if (Platform.OS === 'web' || !boss) return;
+    await cancelScheduledNotification();
+
+    const safeDelay = Math.max(1, Math.round(delaySeconds));
+    const bossLabel = resolveBossDisplayName(boss.bossName, boss.difficulty);
+    const willDefeat = targetPhase === 'focus' && boss.hp - 250 <= 0;
+
+    const content =
+      targetPhase === 'break'
+        ? {
+            title: 'Lume — Descanso concluído!',
+            body: `${bossLabel} acordou! Pronto para o próximo bloco em "${boss.title}"?`,
+            sound: true,
+          }
+        : willDefeat
+        ? {
+            title: 'Lume — Vitória na Arena!',
+            body: `Você derrotou ${bossLabel} na missão "${boss.title}"!`,
+            sound: true,
+          }
+        : {
+            title: 'Lume — Bloco de foco concluído!',
+            body: `Golpe de -250 HP aplicado em ${bossLabel}! Hora dos 5 min de descanso.`,
+            sound: true,
+          };
+
+    try {
+      const notifId = await Notifications.scheduleNotificationAsync({
+        content,
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: safeDelay,
+          repeats: false,
+          ...(Platform.OS === 'android' ? { channelId: 'lume-pomodoro' } : {}),
+        },
+      });
+      scheduledNotifIdRef.current = notifId;
+    } catch (error) {
+      console.warn('Não foi possível agendar notificação local:', error);
+    }
+  }
+
   useEffect(() => {
-    if (!isRunning) return undefined;
+    if (!isRunning) {
+      endTimestampRef.current = null;
+      return undefined;
+    }
+
+    if (!endTimestampRef.current) {
+      endTimestampRef.current = Date.now() + secondsLeft * 1000;
+    }
 
     const intervalId = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+      if (!endTimestampRef.current) return;
+      const remaining = Math.max(
+        0,
+        Math.ceil((endTimestampRef.current - Date.now()) / 1000)
+      );
+      setSecondsLeft(remaining);
+    }, 500);
 
     return () => clearInterval(intervalId);
   }, [isRunning]);
 
   useEffect(() => {
+    return () => {
+      if (breakAutoStartRef.current) {
+        clearTimeout(breakAutoStartRef.current);
+      }
+      cancelScheduledNotification();
+    };
+  }, []);
+
+  useEffect(() => {
     if (isRunning && secondsLeft === 0) {
       setIsRunning(false);
-      handleBlockFinished();
+      if (phase === 'break') {
+        handleBreakFinished();
+      } else {
+        handleBlockFinished();
+      }
     }
-  }, [secondsLeft, isRunning]);
+  }, [secondsLeft, isRunning, phase]);
 
   function triggerDamageAnimation() {
     shakeAnim.setValue(0);
@@ -151,6 +235,11 @@ export default function BattleScreen({
 
   function handleBlockFinished() {
     setHasStartedBlock(false);
+    endTimestampRef.current = null;
+    scheduledNotifIdRef.current = null;
+    if (Platform.OS !== 'web') {
+      Vibration.vibrate(Platform.OS === 'android' ? [0, 250, 120, 250] : 400);
+    }
     triggerDamageAnimation();
 
     const result = onCompleteFocusBlock ? onCompleteFocusBlock() : null;
@@ -173,34 +262,112 @@ export default function BattleScreen({
         });
       }, 700);
     } else {
-      setLastFeedback('Bloco concluído! -250 HP no chefão e +25 min focados.');
-      setSecondsLeft(isDemoMode ? DEMO_FOCUS_SECONDS : DEFAULT_FOCUS_SECONDS);
+      const nextBreakSeconds = isDemoMode
+        ? DEMO_SECONDS
+        : DEFAULT_BREAK_SECONDS;
+      setLastFeedback(
+        'Golpe aplicado (-250 HP)! Hora dos 5 min de descanso.'
+      );
+      setPhase('break');
+      setSecondsLeft(nextBreakSeconds);
+
+      if (breakAutoStartRef.current) {
+        clearTimeout(breakAutoStartRef.current);
+      }
+      breakAutoStartRef.current = setTimeout(() => {
+        endTimestampRef.current = Date.now() + nextBreakSeconds * 1000;
+        schedulePhaseNotification('break', nextBreakSeconds);
+        setIsRunning(true);
+      }, 900);
     }
   }
 
+  function handleBreakFinished() {
+    endTimestampRef.current = null;
+    scheduledNotifIdRef.current = null;
+    if (Platform.OS !== 'web') {
+      Vibration.vibrate(Platform.OS === 'android' ? [0, 200, 100, 200] : 300);
+    }
+    setPhase('focus');
+    setHasStartedBlock(false);
+    setSecondsLeft(isDemoMode ? DEMO_SECONDS : DEFAULT_FOCUS_SECONDS);
+    setLastFeedback(
+      'Descanso concluído! A gosma acordou — pronto para o próximo bloco.'
+    );
+  }
+
+  function handleSkipBreak() {
+    if (breakAutoStartRef.current) {
+      clearTimeout(breakAutoStartRef.current);
+    }
+    cancelScheduledNotification();
+    endTimestampRef.current = null;
+    setIsRunning(false);
+    setPhase('focus');
+    setHasStartedBlock(false);
+    setSecondsLeft(isDemoMode ? DEMO_SECONDS : DEFAULT_FOCUS_SECONDS);
+    setLastFeedback('Descanso pulado. Pronto para focar novamente!');
+  }
+
   function handleActivateDemoMode() {
+    if (breakAutoStartRef.current) {
+      clearTimeout(breakAutoStartRef.current);
+    }
+    cancelScheduledNotification();
+    endTimestampRef.current = null;
     setIsRunning(false);
     setIsDemoMode(true);
-    setSecondsLeft(DEMO_FOCUS_SECONDS);
-    setLastFeedback('Modo Demo ativado (00:05). Toque em Iniciar.');
+    setSecondsLeft(DEMO_SECONDS);
+    setLastFeedback(
+      phase === 'break'
+        ? 'Modo Demo ativado no descanso (00:05). Toque em Iniciar.'
+        : 'Modo Demo ativado (00:05). Toque em Iniciar.'
+    );
   }
 
   function handleStart() {
     if (boss.defeated) return;
-    if (secondsLeft === 0) {
-      setSecondsLeft(isDemoMode ? DEMO_FOCUS_SECONDS : DEFAULT_FOCUS_SECONDS);
+    if (breakAutoStartRef.current) {
+      clearTimeout(breakAutoStartRef.current);
     }
+    const baseSeconds =
+      phase === 'break'
+        ? isDemoMode
+          ? DEMO_SECONDS
+          : DEFAULT_BREAK_SECONDS
+        : isDemoMode
+        ? DEMO_SECONDS
+        : DEFAULT_FOCUS_SECONDS;
+
+    const effectiveSeconds = secondsLeft === 0 ? baseSeconds : secondsLeft;
+    if (secondsLeft === 0) {
+      setSecondsLeft(baseSeconds);
+    }
+    endTimestampRef.current = Date.now() + effectiveSeconds * 1000;
+    schedulePhaseNotification(phase, effectiveSeconds);
     setLastFeedback('');
-    setHasStartedBlock(true);
+    if (phase === 'focus') {
+      setHasStartedBlock(true);
+    }
     setIsRunning(true);
   }
 
   function handlePause() {
+    if (breakAutoStartRef.current) {
+      clearTimeout(breakAutoStartRef.current);
+    }
+    cancelScheduledNotification();
+    endTimestampRef.current = null;
     setIsRunning(false);
   }
 
   function handleAbandon() {
-    if (hasStartedBlock && !boss.defeated) {
+    if (breakAutoStartRef.current) {
+      clearTimeout(breakAutoStartRef.current);
+    }
+    cancelScheduledNotification();
+    endTimestampRef.current = null;
+    if (phase === 'focus' && hasStartedBlock && !boss.defeated) {
       setIsRunning(false);
       setAbandonModalVisible(true);
       return;
@@ -211,6 +378,8 @@ export default function BattleScreen({
   }
 
   function handleConfirmAbandon() {
+    cancelScheduledNotification();
+    endTimestampRef.current = null;
     setAbandonModalVisible(false);
     setHasStartedBlock(false);
     setIsRunning(false);
@@ -219,6 +388,18 @@ export default function BattleScreen({
   }
 
   if (!boss) return null;
+
+  const isBreak = phase === 'break';
+  const currentTotalDuration = isBreak
+    ? isDemoMode
+      ? DEMO_SECONDS
+      : DEFAULT_BREAK_SECONDS
+    : isDemoMode
+    ? DEMO_SECONDS
+    : DEFAULT_FOCUS_SECONDS;
+
+  const isFinalMinuteWarning =
+    !isBreak && isRunning && !isDemoMode && secondsLeft > 0 && secondsLeft <= 60;
 
   const displayBossName = resolveBossDisplayName(
     boss.bossName,
@@ -240,7 +421,11 @@ export default function BattleScreen({
           {/* Topo da Arena com botão discreto de Modo Demo (5s) */}
           <View style={styles.topBar}>
             <View>
-              <Text style={styles.arenaTag}>ARENA DE FOCO</Text>
+              <Text
+                style={[styles.arenaTag, isBreak && styles.arenaTagBreak]}
+              >
+                {isBreak ? 'PAUSA POMODORO' : 'ARENA DE FOCO'}
+              </Text>
               <Text style={styles.subjectLabel}>
                 {boss.subject || 'Geral'}
               </Text>
@@ -300,6 +485,7 @@ export default function BattleScreen({
                 size={140}
                 defeated={boss.defeated}
                 animated={!boss.defeated}
+                sleeping={isBreak}
               />
 
               {/* Texto Flutuante -250 HP */}
@@ -327,19 +513,28 @@ export default function BattleScreen({
             />
           </Animated.View>
 
-          {/* Cronômetro Regressivo Editorial */}
+          {/* Cronômetro Regressivo Editorial (Foco / Descanso) */}
           <View
             style={[
               styles.timerCard,
-              isRunning && styles.timerCardActive,
+              isBreak
+                ? styles.timerCardBreak
+                : isRunning && styles.timerCardActive,
             ]}
           >
             {/* Selo de Status com Ponto Pulsante */}
-            <View style={styles.timerStatusPill}>
+            <View
+              style={[
+                styles.timerStatusPill,
+                isBreak && styles.timerStatusPillBreak,
+              ]}
+            >
               <Animated.View
                 style={[
                   styles.statusDot,
-                  isRunning
+                  isBreak
+                    ? styles.statusDotBreak
+                    : isRunning
                     ? styles.statusDotActive
                     : hasStartedBlock
                     ? styles.statusDotPaused
@@ -350,10 +545,16 @@ export default function BattleScreen({
               <Text
                 style={[
                   styles.timerStatusText,
-                  isRunning && styles.timerStatusTextActive,
+                  isBreak
+                    ? styles.timerStatusTextBreak
+                    : isRunning && styles.timerStatusTextActive,
                 ]}
               >
-                {isRunning
+                {isBreak
+                  ? isDemoMode
+                    ? 'DESCANSO • 00:05'
+                    : 'DESCANSO • 05:00'
+                  : isRunning
                   ? isDemoMode
                     ? 'FOCANDO • MODO DEMO (5S)'
                     : 'FOCANDO • BLOCO 25 MIN'
@@ -372,6 +573,7 @@ export default function BattleScreen({
               <Animated.Text
                 style={[
                   styles.clockColon,
+                  isBreak && styles.clockColonBreak,
                   isRunning && { opacity: pulseAnim },
                 ]}
               >
@@ -381,41 +583,60 @@ export default function BattleScreen({
               <Text style={styles.clockDigits}>{seconds}</Text>
             </View>
 
-            {/* Barra de Carga do Golpe em Tempo Real */}
+            {/* Barra de Carga do Golpe / Progresso do Descanso */}
             <View style={styles.chargeBarWrapper}>
               <HealthBar
-                current={Math.max(
-                  0,
-                  (isDemoMode ? DEMO_FOCUS_SECONDS : DEFAULT_FOCUS_SECONDS) -
-                    secondsLeft
-                )}
-                max={isDemoMode ? DEMO_FOCUS_SECONDS : DEFAULT_FOCUS_SECONDS}
-                color={colors.primary}
+                current={Math.max(0, currentTotalDuration - secondsLeft)}
+                max={currentTotalDuration}
+                color={isBreak ? colors.success : colors.primary}
                 height={6}
               />
             </View>
 
-            {/* Informações de Recompensa Limpas */}
-            <View style={styles.rewardTagsRow}>
-              <Text style={styles.rewardTagPrimary}>-250 HP no golpe</Text>
-              <Text style={styles.rewardDot}>•</Text>
-              <Text style={styles.rewardTagSecondary}>+25 min de foco</Text>
-            </View>
+            {/* Informações de Recompensa / Descanso */}
+            {isBreak ? (
+              <View style={styles.rewardTagsRow}>
+                <Text style={styles.breakHintText}>
+                  Respire fundo • A gosma está dormindo
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.rewardTagsRow}>
+                <Text style={styles.rewardTagPrimary}>-250 HP no golpe</Text>
+                <Text style={styles.rewardDot}>•</Text>
+                <Text style={styles.rewardTagSecondary}>+25 min de foco</Text>
+              </View>
+            )}
+
+            {/* Aviso silencioso no último minuto do foco */}
+            {isFinalMinuteWarning ? (
+              <View style={styles.finalMinuteBanner}>
+                <Text style={styles.finalMinuteText}>
+                  Falta 1 min para o golpe!
+                </Text>
+              </View>
+            ) : null}
 
             {lastFeedback ? (
               <View style={styles.feedbackBanner}>
-                <Text style={styles.feedbackText}>{lastFeedback}</Text>
+                <Text
+                  style={[
+                    styles.feedbackText,
+                    isBreak && styles.feedbackTextBreak,
+                  ]}
+                >
+                  {lastFeedback}
+                </Text>
               </View>
             ) : null}
           </View>
 
-          {/* Controles: Iniciar, Pausar e Abandonar */}
+          {/* Controles: Iniciar, Pausar e Pular Descanso / Abandonar */}
           <View style={styles.controlsArea}>
             <View style={styles.primaryControlsRow}>
               <Button
                 title={
-                  secondsLeft <
-                    (isDemoMode ? DEMO_FOCUS_SECONDS : DEFAULT_FOCUS_SECONDS) &&
+                  secondsLeft < currentTotalDuration &&
                   secondsLeft > 0 &&
                   !isRunning
                     ? 'Continuar'
@@ -424,7 +645,10 @@ export default function BattleScreen({
                 variant="primary"
                 onPress={handleStart}
                 disabled={isRunning || boss.defeated}
-                style={styles.controlBtn}
+                style={[
+                  styles.controlBtn,
+                  isBreak && styles.breakPrimaryBtn,
+                ]}
               />
 
               <Button
@@ -436,11 +660,28 @@ export default function BattleScreen({
               />
             </View>
 
-            <Button
-              title="Abandonar Arena"
-              variant="danger"
-              onPress={handleAbandon}
-            />
+            {isBreak ? (
+              <View style={styles.primaryControlsRow}>
+                <Button
+                  title="Pular Descanso"
+                  variant="secondary"
+                  onPress={handleSkipBreak}
+                  style={styles.controlBtn}
+                />
+                <Button
+                  title="Voltar às Missões"
+                  variant="secondary"
+                  onPress={handleAbandon}
+                  style={styles.controlBtn}
+                />
+              </View>
+            ) : (
+              <Button
+                title="Abandonar Arena"
+                variant="danger"
+                onPress={handleAbandon}
+              />
+            )}
           </View>
         </View>
 
@@ -570,6 +811,9 @@ function createStyles(colors) {
       color: colors.primary,
       letterSpacing: 1.2,
     },
+    arenaTagBreak: {
+      color: colors.success,
+    },
     subjectLabel: {
       fontSize: 13,
       fontWeight: '600',
@@ -675,6 +919,10 @@ function createStyles(colors) {
       borderColor: colors.primary,
       borderWidth: 1.5,
     },
+    timerCardBreak: {
+      borderColor: colors.success,
+      borderWidth: 1.5,
+    },
     timerStatusPill: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -686,6 +934,9 @@ function createStyles(colors) {
       paddingHorizontal: 12,
       paddingVertical: 5,
     },
+    timerStatusPillBreak: {
+      borderColor: colors.success,
+    },
     statusDot: {
       width: 7,
       height: 7,
@@ -693,6 +944,9 @@ function createStyles(colors) {
     },
     statusDotActive: {
       backgroundColor: colors.primary,
+    },
+    statusDotBreak: {
+      backgroundColor: colors.success,
     },
     statusDotPaused: {
       backgroundColor: colors.textSecondary,
@@ -708,6 +962,9 @@ function createStyles(colors) {
     },
     timerStatusTextActive: {
       color: colors.primary,
+    },
+    timerStatusTextBreak: {
+      color: colors.success,
     },
     clockRow: {
       flexDirection: 'row',
@@ -730,6 +987,9 @@ function createStyles(colors) {
       lineHeight: 54,
       marginBottom: 4,
     },
+    clockColonBreak: {
+      color: colors.success,
+    },
     chargeBarWrapper: {
       width: '100%',
       paddingHorizontal: 6,
@@ -739,6 +999,11 @@ function createStyles(colors) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
+    },
+    breakHintText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.success,
     },
     rewardDot: {
       fontSize: 12,
@@ -763,11 +1028,33 @@ function createStyles(colors) {
       paddingHorizontal: 12,
       paddingVertical: 6,
     },
+    finalMinuteBanner: {
+      marginTop: 2,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.primary,
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 5,
+    },
+    finalMinuteText: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primary,
+      textAlign: 'center',
+    },
     feedbackText: {
       fontSize: 12,
       fontWeight: '600',
       color: colors.primary,
       textAlign: 'center',
+    },
+    feedbackTextBreak: {
+      color: colors.success,
+    },
+    breakPrimaryBtn: {
+      backgroundColor: colors.success,
+      borderColor: colors.success,
     },
     controlsArea: {
       gap: 10,
